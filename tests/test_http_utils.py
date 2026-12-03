@@ -35,14 +35,13 @@ class TestDefaultConstants:
         assert DEFAULT_MAX_RETRIES == 3
 
     def test_default_headers_contain_user_agent(self):
-        assert "user-agent" in DEFAULT_HEADERS
-        assert "Chrome" in DEFAULT_HEADERS["user-agent"]
+        assert DEFAULT_HEADERS["user-agent"] == "okhttp/4.9.3"
 
     def test_default_headers_contain_accept(self):
-        assert "accept" in DEFAULT_HEADERS
+        assert DEFAULT_HEADERS["accept"] == "application/json"
 
-    def test_default_headers_contain_cache_control(self):
-        assert DEFAULT_HEADERS["cache-control"] == "no-cache"
+    def test_default_headers_contain_accept_encoding(self):
+        assert DEFAULT_HEADERS["accept-encoding"] == "gzip"
 
 
 class TestClassifyError:
