@@ -1,5 +1,7 @@
 """Comprehensive tests for apiMareeInfo module."""
 
+import asyncio
+import copy
 import datetime
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -336,6 +338,42 @@ class TestApiMareeInfoGetInformationPort:
         assert api.get_tide_data()
         assert api.get_forecast_data()
         assert api._donneesPrevisLive == {}
+
+    @pytest.mark.asyncio
+    async def test_refresh_keeps_previous_forecasts_until_replaced(
+        self, sjm_meteomarine_data
+    ):
+        """A refresh must not clear forecasts while waiting for the network."""
+        api = ApiMareeInfo()
+        api.setport(48.5, -2.0)
+        await api.getinformationport(
+            jsondata=sjm_meteomarine_data, origine="MeteoMarine"
+        )
+        previous = api.get_forecast_data()
+        assert previous
+
+        new_data = copy.deepcopy(sjm_meteomarine_data)
+        new_data["contenu"]["previs"]["detail"][0]["t"] = "99"
+        started = asyncio.Event()
+        resume = asyncio.Event()
+
+        async def blocking_fetch(source, info=None, session=None):
+            started.set()
+            await resume.wait()
+            return new_data
+
+        with patch.object(api, "_fetch_json", side_effect=blocking_fetch):
+            task = asyncio.create_task(
+                api.getinformationport(origine="MeteoMarine")
+            )
+            await started.wait()
+            assert api.get_forecast_data() is previous
+            resume.set()
+            await task
+
+        refreshed = api.get_forecast_data()
+        assert refreshed is not previous
+        assert next(iter(refreshed.values()))["t"] == "99"
 
     @pytest.mark.asyncio
     async def test_parse_meteomarine_data(self, sjm_meteomarine_data):
