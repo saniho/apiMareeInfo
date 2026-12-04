@@ -3,9 +3,13 @@
 Intégration Home Assistant pour récupérer les informations de marée et de météo marine.
 
 ## Version actuelle
-**v2.1.12-beta1** - Correction des données live MeteoConsult
+**v2.1.12-beta2** - Domaine d'intégration minuscule + corrections live
 
 ## 📝 Changelog
+
+### v2.1.12-beta2
+- 🏷️ **Domaine d'intégration** : renommé `apiMareeInfo` → `apimareeinfo`. Home Assistant refuse désormais les domaines contenant des majuscules (`is not a valid integration domain`).
+- 🔁 **Migration requise** : supprimer l'ancien dossier `custom_components/apiMareeInfo`, redémarrer Home Assistant, puis supprimer et recréer l'entrée d'intégration.
 
 ### v2.1.12-beta1
 - 🐛 **Données live MeteoConsult** : L'endpoint `forecasts/live` n'accepte que les ids de plage (type 50) ou de spot (type 49) ; l'id de port (type 48) provoquait une erreur HTTP 500. L'intégration recherche désormais la plage/le spot le plus proche du port.
@@ -84,8 +88,10 @@ Consultez l'historique git pour les détails des versions précédentes.
 
 ## Installation
 
-1. Copiez le dossier `custom_components/apiMareeInfo` dans votre dossier `config/custom_components/`.
+1. Copiez le dossier `custom_components/apimareeinfo` dans votre dossier `config/custom_components/`.
 2. Redémarrez Home Assistant.
+
+> ⚠️ **Mise à jour depuis une version ≤ 2.1.12-beta1** : le domaine est désormais `apimareeinfo` (minuscules obligatoires). Supprimez l'ancien dossier `config/custom_components/apiMareeInfo`, redémarrez Home Assistant, puis supprimez et recréez l'entrée d'intégration. Vos entités seront recréées avec les mêmes noms.
 
 ## Configuration
 

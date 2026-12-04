@@ -2,7 +2,7 @@
 
 import datetime
 
-from custom_components.apiMareeInfo.apiMareeInfo import ApiMareeInfo
+from custom_components.apimareeinfo.apiMareeInfo import ApiMareeInfo
 
 
 # ============================================================

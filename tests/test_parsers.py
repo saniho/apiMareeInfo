@@ -2,7 +2,7 @@
 
 import datetime
 
-from custom_components.apiMareeInfo.parsers import (
+from custom_components.apimareeinfo.parsers import (
     parse_meteo_marine,
     parse_storm_io,
 )

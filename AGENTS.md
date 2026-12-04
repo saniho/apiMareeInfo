@@ -7,8 +7,8 @@ Toutes les étapes sont **obligatoires**. HACS ne détecte la mise à jour que s
 ### Étape 1 — Bumper la version
 
 Dans ces 3 fichiers, remplacer l'ancienne version par la nouvelle :
-- `custom_components/apiMareeInfo/const.py` → `__VERSION__ = "2.1.7"`
-- `custom_components/apiMareeInfo/manifest.json` → `"version": "2.1.7"`
+- `custom_components/apimareeinfo/const.py` → `__VERSION__ = "2.1.7"`
+- `custom_components/apimareeinfo/manifest.json` → `"version": "2.1.7"`
 - `README.md` → « Version actuelle » + entrée changelog
 
 ### Étape 2 — Commit + push
