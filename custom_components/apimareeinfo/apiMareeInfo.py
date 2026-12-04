@@ -321,10 +321,17 @@ class ApiMareeInfo:
                 value = float(teau)  # type: ignore[arg-type]
             except (TypeError, ValueError):
                 continue
+            if not math.isfinite(value):
+                continue
             date_complete = forecast["dateComplete"]
             if date_complete > now:
                 return date_complete, value
             fallback = (date_complete, value)
+        _LOGGER.debug(
+            "No valid sea temperature (forecasts=%s, live=%s)",
+            len(self._donneesPrevis),
+            len(self._donneesPrevisLive),
+        )
         return fallback or (None, None)
 
     def get_1h_forecast(self) -> tuple[datetime.datetime, dict[str, str], str]:

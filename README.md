@@ -3,9 +3,12 @@
 Intégration Home Assistant pour récupérer les informations de marée et de météo marine.
 
 ## Version actuelle
-**v2.1.12-beta4** - Température de l'eau numérique
+**v2.1.12-beta5** - Diagnostic température de l'eau
 
 ## 📝 Changelog
+
+### v2.1.12-beta5
+- 🧪 **Température de l'eau** : rejet des valeurs non finies (`NaN`/`inf`) qui font échouer Home Assistant, et log de diagnostic quand aucune valeur valide n'est trouvée.
 
 ### v2.1.12-beta4
 - 🔢 **Température de l'eau** : `teau` est converti en nombre et les décimales à virgule (`13,5`) sont normalisées. Home Assistant refuse les états non numériques pour un capteur de température et le rendait `unavailable`.
