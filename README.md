@@ -3,9 +3,16 @@
 Intégration Home Assistant pour récupérer les informations de marée et de météo marine.
 
 ## Version actuelle
-**v2.1.12-beta6** - Capteur température réparé
+**v2.1.12** - Domaine `apimareeinfo`, live MeteoConsult et capteur température réparé
 
 ## 📝 Changelog
+
+### v2.1.12
+- 🏷️ **Domaine d'intégration** renommé `apiMareeInfo` → `apimareeinfo` (Home Assistant refuse les majuscules ; débloque l'installation via Marketplace/HACS).
+- 📡 **Données live MeteoConsult** : résolution de l'identifiant de plage/spot (type 50/49) au lieu du port (type 48), avec cache et repli.
+- 🌐 **Headers Chrome 158** pour rester compatible avec l'API.
+- 🌡️ **Température de l'eau** : plus de chaîne `unavailable` renvoyée comme état (HA échouait à la convertir en float et n'ajoutait jamais l'entité), valeurs vides/`NaN` ignorées, décimales à virgule normalisées, repli sur la dernière valeur valide.
+- 🛠️ **Niveau d'eau** : même correction pour ce capteur numérique.
 
 ### v2.1.12-beta6
 - 🛠️ **Capteur température de l'eau** : ne renvoie plus la chaîne `"unavailable"` comme état (HA échouait à convertir en float et n'ajoutait jamais l'entité). Retourne `None` (inconnu) en attendant une valeur.
