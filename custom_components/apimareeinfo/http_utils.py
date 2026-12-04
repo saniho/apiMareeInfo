@@ -134,7 +134,11 @@ async def async_fetch_json(
     async def _fetch(s: aiohttp.ClientSession) -> dict[str, Any]:
         try:
             async with s.get(
-                url, params=params, headers=headers, timeout=timeout, ssl=ssl
+                url,
+                params=params,
+                headers=headers,
+                timeout=aiohttp.ClientTimeout(total=timeout),
+                ssl=ssl,
             ) as response:
                 response.raise_for_status()
                 return await response.json(content_type=None)
