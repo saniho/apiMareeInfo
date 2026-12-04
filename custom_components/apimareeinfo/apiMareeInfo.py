@@ -629,14 +629,13 @@ class ApiMareeInfo:
 
         return state, sc
 
-    def get_water_temp_status(self) -> tuple[str, dict[str, Any]]:
+    def get_water_temp_status(self) -> tuple[float | None, dict[str, Any]]:
         sc = self._base_attrs(with_http_update=True)
 
         dateTemperatureEau, teau = self.get_water_temperature()
-        if dateTemperatureEau:
-            state = teau
-        else:
-            state = "unavailable"
+        # Never return the string "unavailable" for a numeric sensor: HA tries
+        # to cast it to float and refuses to add the entity.
+        state = teau if dateTemperatureEau else None
 
         sc["dateTemperatureEau"] = (
             dateTemperatureEau.strftime("%d/%m %H:%M") if dateTemperatureEau else ""
@@ -744,15 +743,16 @@ class ApiMareeInfo:
             state = None
         return state, sc
 
-    def get_water_level_status(self) -> tuple[float | str, dict[str, Any]]:
+    def get_water_level_status(self) -> tuple[float | None, dict[str, Any]]:
         sc = self._base_attrs()
         level, status = self.get_current_water_level()
         if level is not None:
-            state: float | str = level
+            state = level
             sc["tide_status"] = status
             sc["data_source"] = "Calculated (Sinusoidal Interpolation)"
         else:
-            state = "unavailable"
+            # None (unknown) instead of "unavailable": this is a numeric sensor.
+            state = None
         return state, sc
 
     def get_prochaine_grande_maree_status(self) -> tuple[str, dict[str, Any]]:
