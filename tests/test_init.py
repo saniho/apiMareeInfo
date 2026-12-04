@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from custom_components.apiMareeInfo.const import DOMAIN
+from custom_components.apimareeinfo.const import DOMAIN
 
 
 @pytest.fixture
@@ -41,16 +41,16 @@ def mock_hass():
 @pytest.mark.asyncio
 async def test_async_setup_entry_stores_coordinator(mock_hass, mock_config_entry):
     """async_setup_entry should store coordinator in hass.data[DOMAIN]."""
-    from custom_components.apiMareeInfo import async_setup_entry
+    from custom_components.apimareeinfo import async_setup_entry
 
     mock_api = MagicMock()
     mock_api.getinformationport = AsyncMock()
     mock_api.has_error.return_value = False
 
     with (
-        patch("custom_components.apiMareeInfo.apiMareeInfo.ApiMareeInfo", return_value=mock_api),
-        patch("custom_components.apiMareeInfo.async_get_clientsession"),
-        patch("custom_components.apiMareeInfo.DataUpdateCoordinator") as mock_coord_cls,
+        patch("custom_components.apimareeinfo.apiMareeInfo.ApiMareeInfo", return_value=mock_api),
+        patch("custom_components.apimareeinfo.async_get_clientsession"),
+        patch("custom_components.apimareeinfo.DataUpdateCoordinator") as mock_coord_cls,
     ):
         mock_coordinator = MagicMock()
         mock_coordinator.async_config_entry_first_refresh = AsyncMock()
@@ -67,16 +67,16 @@ async def test_async_setup_entry_stores_coordinator(mock_hass, mock_config_entry
 @pytest.mark.asyncio
 async def test_async_setup_entry_returns_true(mock_hass, mock_config_entry):
     """async_setup_entry should always return True on success."""
-    from custom_components.apiMareeInfo import async_setup_entry
+    from custom_components.apimareeinfo import async_setup_entry
 
     mock_api = MagicMock()
     mock_api.getinformationport = AsyncMock()
     mock_api.has_error.return_value = False
 
     with (
-        patch("custom_components.apiMareeInfo.apiMareeInfo.ApiMareeInfo", return_value=mock_api),
-        patch("custom_components.apiMareeInfo.async_get_clientsession"),
-        patch("custom_components.apiMareeInfo.DataUpdateCoordinator") as mock_coord_cls,
+        patch("custom_components.apimareeinfo.apiMareeInfo.ApiMareeInfo", return_value=mock_api),
+        patch("custom_components.apimareeinfo.async_get_clientsession"),
+        patch("custom_components.apimareeinfo.DataUpdateCoordinator") as mock_coord_cls,
     ):
         mock_coordinator = MagicMock()
         mock_coordinator.async_config_entry_first_refresh = AsyncMock()
@@ -90,16 +90,16 @@ async def test_async_setup_entry_returns_true(mock_hass, mock_config_entry):
 @pytest.mark.asyncio
 async def test_async_setup_entry_registers_update_listener(mock_hass, mock_config_entry):
     """async_setup_entry should register update_listener."""
-    from custom_components.apiMareeInfo import async_setup_entry
+    from custom_components.apimareeinfo import async_setup_entry
 
     mock_api = MagicMock()
     mock_api.getinformationport = AsyncMock()
     mock_api.has_error.return_value = False
 
     with (
-        patch("custom_components.apiMareeInfo.apiMareeInfo.ApiMareeInfo", return_value=mock_api),
-        patch("custom_components.apiMareeInfo.async_get_clientsession"),
-        patch("custom_components.apiMareeInfo.DataUpdateCoordinator") as mock_coord_cls,
+        patch("custom_components.apimareeinfo.apiMareeInfo.ApiMareeInfo", return_value=mock_api),
+        patch("custom_components.apimareeinfo.async_get_clientsession"),
+        patch("custom_components.apimareeinfo.DataUpdateCoordinator") as mock_coord_cls,
     ):
         mock_coordinator = MagicMock()
         mock_coordinator.async_config_entry_first_refresh = AsyncMock()
@@ -114,7 +114,7 @@ async def test_async_setup_entry_registers_update_listener(mock_hass, mock_confi
 @pytest.mark.asyncio
 async def test_async_unload_entry_removes_coordinator(mock_hass, mock_config_entry):
     """async_unload_entry should remove coordinator from hass.data."""
-    from custom_components.apiMareeInfo import async_unload_entry
+    from custom_components.apimareeinfo import async_unload_entry
 
     mock_hass.data[DOMAIN] = {mock_config_entry.entry_id: MagicMock()}
 
@@ -128,7 +128,7 @@ async def test_async_unload_entry_removes_coordinator(mock_hass, mock_config_ent
 @pytest.mark.asyncio
 async def test_async_unload_entry_keeps_data_on_failure(mock_hass, mock_config_entry):
     """async_unload_entry should keep data if unload fails."""
-    from custom_components.apiMareeInfo import async_unload_entry
+    from custom_components.apimareeinfo import async_unload_entry
 
     mock_hass.data[DOMAIN] = {mock_config_entry.entry_id: MagicMock()}
     mock_hass.config_entries.async_unload_platforms.return_value = False

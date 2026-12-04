@@ -18,8 +18,8 @@ if not hasattr(_weather_mod, "WeatherEntityFeature"):
         _WeatherEntityFeature
     )
 
-from custom_components.apiMareeInfo.weather import MareeWeather, CONDITION_MAP
-from custom_components.apiMareeInfo.const import DOMAIN
+from custom_components.apimareeinfo.weather import MareeWeather, CONDITION_MAP
+from custom_components.apimareeinfo.const import DOMAIN
 
 
 @pytest.fixture

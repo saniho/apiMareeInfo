@@ -6,13 +6,13 @@ import pytest
 
 from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE, CONF_NAME
 
-from custom_components.apiMareeInfo.config_flow import (
+from custom_components.apimareeinfo.config_flow import (
     CONF_PORT_SEARCH,
     CONF_PORT_SELECT,
     ApiMareeInfoConfigFlow,
     OptionsFlowHandler,
 )
-from custom_components.apiMareeInfo.const import (
+from custom_components.apimareeinfo.const import (
     CONF_ID,
     CONF_MAXHOURS,
     CONF_PROVIDER,
@@ -85,10 +85,10 @@ class TestStepUser:
         mock_api.getlisteport = AsyncMock(return_value=SAMPLE_PORTS_RESPONSE)
 
         with patch(
-            "custom_components.apiMareeInfo.config_flow.ListePorts",
+            "custom_components.apimareeinfo.config_flow.ListePorts",
             return_value=mock_api,
         ), patch(
-            "custom_components.apiMareeInfo.config_flow.async_get_clientsession",
+            "custom_components.apimareeinfo.config_flow.async_get_clientsession",
         ):
             result = await flow.async_step_user({CONF_PORT_SEARCH: "Saint-Malo"})
 
@@ -107,10 +107,10 @@ class TestStepUser:
         mock_api.getlisteport = AsyncMock(return_value={"contenu": []})
 
         with patch(
-            "custom_components.apiMareeInfo.config_flow.ListePorts",
+            "custom_components.apimareeinfo.config_flow.ListePorts",
             return_value=mock_api,
         ), patch(
-            "custom_components.apiMareeInfo.config_flow.async_get_clientsession",
+            "custom_components.apimareeinfo.config_flow.async_get_clientsession",
         ):
             result = await flow.async_step_user({CONF_PORT_SEARCH: "nowhere"})
 
@@ -125,10 +125,10 @@ class TestStepUser:
         mock_api.getlisteport = AsyncMock(return_value={"error": "some error"})
 
         with patch(
-            "custom_components.apiMareeInfo.config_flow.ListePorts",
+            "custom_components.apimareeinfo.config_flow.ListePorts",
             return_value=mock_api,
         ), patch(
-            "custom_components.apiMareeInfo.config_flow.async_get_clientsession",
+            "custom_components.apimareeinfo.config_flow.async_get_clientsession",
         ):
             result = await flow.async_step_user({CONF_PORT_SEARCH: "fail"})
 
@@ -141,10 +141,10 @@ class TestStepUser:
         mock_api.getlisteport = AsyncMock(side_effect=RuntimeError("timeout"))
 
         with patch(
-            "custom_components.apiMareeInfo.config_flow.ListePorts",
+            "custom_components.apimareeinfo.config_flow.ListePorts",
             return_value=mock_api,
         ), patch(
-            "custom_components.apiMareeInfo.config_flow.async_get_clientsession",
+            "custom_components.apimareeinfo.config_flow.async_get_clientsession",
         ):
             result = await flow.async_step_user({CONF_PORT_SEARCH: "test"})
 
@@ -159,10 +159,10 @@ class TestStepUser:
         mock_api.getlisteport = AsyncMock(return_value=SAMPLE_PORTS_RESPONSE)
 
         with patch(
-            "custom_components.apiMareeInfo.config_flow.ListePorts",
+            "custom_components.apimareeinfo.config_flow.ListePorts",
             return_value=mock_api,
         ), patch(
-            "custom_components.apiMareeInfo.config_flow.async_get_clientsession",
+            "custom_components.apimareeinfo.config_flow.async_get_clientsession",
         ):
             await flow.async_step_user({CONF_PORT_SEARCH: "test"})
 
@@ -187,10 +187,10 @@ class TestStepUser:
         mock_api.getlisteport = AsyncMock(return_value=response)
 
         with patch(
-            "custom_components.apiMareeInfo.config_flow.ListePorts",
+            "custom_components.apimareeinfo.config_flow.ListePorts",
             return_value=mock_api,
         ), patch(
-            "custom_components.apiMareeInfo.config_flow.async_get_clientsession",
+            "custom_components.apimareeinfo.config_flow.async_get_clientsession",
         ):
             await flow.async_step_user({CONF_PORT_SEARCH: "test"})
 
@@ -212,10 +212,10 @@ class TestStepUser:
         mock_api.getlisteport = AsyncMock(return_value=response)
 
         with patch(
-            "custom_components.apiMareeInfo.config_flow.ListePorts",
+            "custom_components.apimareeinfo.config_flow.ListePorts",
             return_value=mock_api,
         ), patch(
-            "custom_components.apiMareeInfo.config_flow.async_get_clientsession",
+            "custom_components.apimareeinfo.config_flow.async_get_clientsession",
         ):
             await flow.async_step_user({CONF_PORT_SEARCH: "test"})
 
@@ -228,10 +228,10 @@ class TestStepUser:
         mock_api.getlisteport = AsyncMock(return_value=SAMPLE_PORTS_RESPONSE)
 
         with patch(
-            "custom_components.apiMareeInfo.config_flow.ListePorts",
+            "custom_components.apimareeinfo.config_flow.ListePorts",
             return_value=mock_api,
         ), patch(
-            "custom_components.apiMareeInfo.config_flow.async_get_clientsession",
+            "custom_components.apimareeinfo.config_flow.async_get_clientsession",
         ):
             await flow.async_step_user({CONF_PORT_SEARCH: "test"})
 
@@ -474,10 +474,10 @@ class TestFullConfigFlow:
         mock_api.getlisteport = AsyncMock(return_value=SAMPLE_PORTS_RESPONSE)
 
         with patch(
-            "custom_components.apiMareeInfo.config_flow.ListePorts",
+            "custom_components.apimareeinfo.config_flow.ListePorts",
             return_value=mock_api,
         ), patch(
-            "custom_components.apiMareeInfo.config_flow.async_get_clientsession",
+            "custom_components.apimareeinfo.config_flow.async_get_clientsession",
         ):
             # Step 1: user searches for a port
             result1 = await flow.async_step_user({CONF_PORT_SEARCH: "Saint"})

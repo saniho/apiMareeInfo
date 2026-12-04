@@ -12,8 +12,8 @@ from homeassistant.const import (
     UnitOfTemperature,
 )
 
-from custom_components.apiMareeInfo.sensor import MareeSensor
-from custom_components.apiMareeInfo.const import DOMAIN, __VERSION__
+from custom_components.apimareeinfo.sensor import MareeSensor
+from custom_components.apimareeinfo.const import DOMAIN, __VERSION__
 
 from .conftest import make_sensor, make_sensor_with_manager
 

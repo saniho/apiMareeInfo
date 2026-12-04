@@ -40,7 +40,7 @@ jobs:
           pip install -r requirements-test.txt
 
       - name: Run mypy
-        run: mypy custom_components/apiMareeInfo/
+        run: mypy custom_components/apimareeinfo/
 
   test:
     name: Tests (Python ${{ matrix.python }})
@@ -63,7 +63,7 @@ jobs:
           pip install -r requirements-test.txt
 
       - name: Run tests
-        run: pytest tests/ -v --tb=short --cov=custom_components/apiMareeInfo --cov-report=term-missing --cov-report=xml
+        run: pytest tests/ -v --tb=short --cov=custom_components/apimareeinfo --cov-report=term-missing --cov-report=xml
 
   codeql:
     name: CodeQL

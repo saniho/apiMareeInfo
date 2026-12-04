@@ -3,9 +3,38 @@
 Intégration Home Assistant pour récupérer les informations de marée et de météo marine.
 
 ## Version actuelle
-**v2.1.11** - Refactoring architecture, sécurité, corrections
+**v2.1.12** - Domaine `apimareeinfo`, live MeteoConsult et capteur température réparé
 
 ## 📝 Changelog
+
+### v2.1.12
+- 🏷️ **Domaine d'intégration** renommé `apiMareeInfo` → `apimareeinfo` (Home Assistant refuse les majuscules ; débloque l'installation via Marketplace/HACS).
+- 📡 **Données live MeteoConsult** : résolution de l'identifiant de plage/spot (type 50/49) au lieu du port (type 48), avec cache et repli.
+- 🌐 **Headers Chrome 158** pour rester compatible avec l'API.
+- 🌡️ **Température de l'eau** : plus de chaîne `unavailable` renvoyée comme état (HA échouait à la convertir en float et n'ajoutait jamais l'entité), valeurs vides/`NaN` ignorées, décimales à virgule normalisées, repli sur la dernière valeur valide.
+- 🛠️ **Niveau d'eau** : même correction pour ce capteur numérique.
+
+### v2.1.12-beta6
+- 🛠️ **Capteur température de l'eau** : ne renvoie plus la chaîne `"unavailable"` comme état (HA échouait à convertir en float et n'ajoutait jamais l'entité). Retourne `None` (inconnu) en attendant une valeur.
+- 🛠️ **Niveau d'eau** : même correction pour ce capteur numérique.
+
+### v2.1.12-beta5
+- 🧪 **Température de l'eau** : rejet des valeurs non finies (`NaN`/`inf`) qui font échouer Home Assistant, et log de diagnostic quand aucune valeur valide n'est trouvée.
+
+### v2.1.12-beta4
+- 🔢 **Température de l'eau** : `teau` est converti en nombre et les décimales à virgule (`13,5`) sont normalisées. Home Assistant refuse les états non numériques pour un capteur de température et le rendait `unavailable`.
+
+### v2.1.12-beta3
+- 🌡️ **Température de l'eau** : ignore les prévisions dont `teau` est vide (souvent la première heure incomplète) et utilise la dernière valeur valide en repli, au lieu d'afficher `unavailable`.
+- 🔎 **Diagnostic** : attributs `data_source` et `forecast_count` ajoutés au capteur température.
+
+### v2.1.12-beta2
+- 🏷️ **Domaine d'intégration** : renommé `apiMareeInfo` → `apimareeinfo`. Home Assistant refuse désormais les domaines contenant des majuscules (`is not a valid integration domain`).
+- 🔁 **Migration requise** : supprimer l'ancien dossier `custom_components/apiMareeInfo`, redémarrer Home Assistant, puis supprimer et recréer l'entrée d'intégration.
+
+### v2.1.12-beta1
+- 🐛 **Données live MeteoConsult** : L'endpoint `forecasts/live` n'accepte que les ids de plage (type 50) ou de spot (type 49) ; l'id de port (type 48) provoquait une erreur HTTP 500. L'intégration recherche désormais la plage/le spot le plus proche du port.
+- 🌐 **Headers HTTP** : `sec-ch-ua` et `User-Agent` mis à jour vers Chrome 158 (l'ancienne version était bloquée par MeteoConsult).
 
 ### v2.1.11
 - 🏗️ **Refactoring architecture** : Extraction des clients API (`ListePorts`, `MeteoMarine`, `MeteoMarineLive`, `StormIO`) dans `api_clients.py`, suppression de `sensorApiMaree.py`, parseurs dédiés dans `parsers.py`.
@@ -80,8 +109,10 @@ Consultez l'historique git pour les détails des versions précédentes.
 
 ## Installation
 
-1. Copiez le dossier `custom_components/apiMareeInfo` dans votre dossier `config/custom_components/`.
+1. Copiez le dossier `custom_components/apimareeinfo` dans votre dossier `config/custom_components/`.
 2. Redémarrez Home Assistant.
+
+> ⚠️ **Mise à jour depuis une version ≤ 2.1.12-beta1** : le domaine est désormais `apimareeinfo` (minuscules obligatoires). Supprimez l'ancien dossier `config/custom_components/apiMareeInfo`, redémarrez Home Assistant, puis supprimez et recréez l'entrée d'intégration. Vos entités seront recréées avec les mêmes noms.
 
 ## Configuration
 

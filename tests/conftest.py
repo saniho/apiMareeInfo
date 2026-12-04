@@ -7,7 +7,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from custom_components.apiMareeInfo.sensor import SENSOR_DESCRIPTIONS
+from custom_components.apimareeinfo.sensor import SENSOR_DESCRIPTIONS
 
 FIXTURES_DIR = pathlib.Path(__file__).parent / "json"
 
@@ -26,7 +26,7 @@ def mock_coordinator():
 
 def make_sensor(key: str, coordinator, id_port: str = "test_id"):
     """Create a MareeSensor."""
-    from custom_components.apiMareeInfo.sensor import MareeSensor
+    from custom_components.apimareeinfo.sensor import MareeSensor
 
     desc = DESC_MAP[key]
     sensor = MareeSensor(coordinator, id_port, desc)

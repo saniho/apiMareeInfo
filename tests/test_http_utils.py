@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import aiohttp
 
-from custom_components.apiMareeInfo.http_utils import (
+from custom_components.apimareeinfo.http_utils import (
     DEFAULT_HEADERS,
     DEFAULT_TIMEOUT,
     DEFAULT_SSL,
@@ -14,7 +14,7 @@ from custom_components.apiMareeInfo.http_utils import (
     _classify_error,
     _is_retriable,
 )
-from custom_components.apiMareeInfo.exceptions import (
+from custom_components.apimareeinfo.exceptions import (
     ApiError,
     NetworkError,
     NotFoundError,
@@ -360,7 +360,7 @@ class TestAsyncFetchJson:
     @pytest.mark.asyncio
     async def test_fetch_creates_session_if_none(self):
         """Test that a new session is created if none provided."""
-        with patch("custom_components.apiMareeInfo.http_utils.aiohttp.ClientSession") as mock_cls:
+        with patch("custom_components.apimareeinfo.http_utils.aiohttp.ClientSession") as mock_cls:
             mock_session = MagicMock()
             mock_cls.return_value.__aenter__ = AsyncMock(return_value=mock_session)
             mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)

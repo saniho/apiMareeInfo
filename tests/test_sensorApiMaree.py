@@ -2,7 +2,7 @@
 
 import datetime
 
-from custom_components.apiMareeInfo.apiMareeInfo import ApiMareeInfo
+from custom_components.apimareeinfo.apiMareeInfo import ApiMareeInfo
 
 
 # ============================================================
@@ -263,11 +263,13 @@ class TestGetNextRainStatus:
 class TestGetWaterTempStatus:
     """Tests for get_water_temp_status method."""
 
-    def test_returns_unavailable_when_no_data(self):
+    def test_returns_none_when_no_data(self):
         api = _make_api()
-        api.get_water_temperature = lambda: (None, "")
+        api.get_water_temperature = lambda: (None, None)
         state, attrs = api.get_water_temp_status()
-        assert state == "unavailable"
+        # A numeric sensor must not expose the "unavailable" string, otherwise
+        # HA fails to add the entity with a float conversion error.
+        assert state is None
 
     def test_returns_temp_when_data(self):
         temp_date = datetime.datetime.now(tz=datetime.timezone.utc).replace(tzinfo=None)
@@ -476,10 +478,10 @@ class TestGetVisibilityStatus:
 class TestGetWaterLevelStatus:
     """Tests for get_water_level_status method."""
 
-    def test_returns_unavailable_when_no_data(self):
+    def test_returns_none_when_no_data(self):
         api = _make_api()
         state, attrs = api.get_water_level_status()
-        assert state == "unavailable"
+        assert state is None
 
     def test_returns_level_and_status(self):
         api = _make_api()

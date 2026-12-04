@@ -4,13 +4,13 @@ import datetime
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from custom_components.apiMareeInfo.api_clients import (
+from custom_components.apimareeinfo.api_clients import (
     ListePorts,
     MeteoMarine,
     MeteoMarineLive,
     StormIO,
 )
-from custom_components.apiMareeInfo.apiMareeInfo import ApiMareeInfo
+from custom_components.apimareeinfo.apiMareeInfo import ApiMareeInfo
 
 
 # ============================================================
@@ -22,7 +22,7 @@ class TestListePorts:
     @pytest.mark.asyncio
     async def test_getjson_calls_async_fetch(self):
         """Test that getjson delegates to async_fetch_json."""
-        with patch("custom_components.apiMareeInfo.api_clients.async_fetch_json", new_callable=AsyncMock) as mock_fetch:
+        with patch("custom_components.apimareeinfo.api_clients.async_fetch_json", new_callable=AsyncMock) as mock_fetch:
             mock_fetch.return_value = {"contenu": []}
             lp = ListePorts()
             result = await lp.getjson("http://example.com", params={"q": "test"})
@@ -38,7 +38,7 @@ class TestListePorts:
     @pytest.mark.asyncio
     async def test_getlisteport_builds_correct_url_and_params(self):
         """Test that getlisteport builds correct URL and params."""
-        with patch("custom_components.apiMareeInfo.api_clients.async_fetch_json", new_callable=AsyncMock) as mock_fetch:
+        with patch("custom_components.apimareeinfo.api_clients.async_fetch_json", new_callable=AsyncMock) as mock_fetch:
             mock_fetch.return_value = {"contenu": [{"nom": "Saint-Malo"}]}
             lp = ListePorts()
             await lp.getlisteport("Saint-Malo")
@@ -50,7 +50,7 @@ class TestListePorts:
     @pytest.mark.asyncio
     async def test_getlisteport_passes_session(self):
         """Test that getlisteport passes session to async_fetch_json."""
-        with patch("custom_components.apiMareeInfo.api_clients.async_fetch_json", new_callable=AsyncMock) as mock_fetch:
+        with patch("custom_components.apimareeinfo.api_clients.async_fetch_json", new_callable=AsyncMock) as mock_fetch:
             mock_fetch.return_value = {"contenu": []}
             lp = ListePorts()
             mock_session = MagicMock()
@@ -75,7 +75,7 @@ class TestMeteoMarine:
     @pytest.mark.asyncio
     async def test_getdata_calls_async_fetch(self):
         """Test that getdata delegates to async_fetch_json."""
-        with patch("custom_components.apiMareeInfo.api_clients.async_fetch_json", new_callable=AsyncMock) as mock_fetch:
+        with patch("custom_components.apimareeinfo.api_clients.async_fetch_json", new_callable=AsyncMock) as mock_fetch:
             mock_fetch.return_value = {"contenu": {"marees": []}}
             mm = MeteoMarine("48.5", "-2.0")
             await mm.getdata()
@@ -86,7 +86,7 @@ class TestMeteoMarine:
     @pytest.mark.asyncio
     async def test_getdata_passes_session(self):
         """Test that getdata passes session correctly."""
-        with patch("custom_components.apiMareeInfo.api_clients.async_fetch_json", new_callable=AsyncMock) as mock_fetch:
+        with patch("custom_components.apimareeinfo.api_clients.async_fetch_json", new_callable=AsyncMock) as mock_fetch:
             mock_fetch.return_value = {}
             mm = MeteoMarine("48.5", "-2.0")
             mock_session = MagicMock()
@@ -109,7 +109,7 @@ class TestMeteoMarineLive:
     @pytest.mark.asyncio
     async def test_getdata_builds_url_with_today(self):
         """Test that URL contains today's date."""
-        with patch("custom_components.apiMareeInfo.api_clients.async_fetch_json", new_callable=AsyncMock) as mock_fetch:
+        with patch("custom_components.apimareeinfo.api_clients.async_fetch_json", new_callable=AsyncMock) as mock_fetch:
             mock_fetch.return_value = {"content": {"forecasts": []}}
             mml = MeteoMarineLive("12345")
             await mml.getdata()
@@ -136,7 +136,7 @@ class TestStormIO:
     @pytest.mark.asyncio
     async def test_getdata_sends_auth_header(self):
         """Test that Authorization header is sent."""
-        with patch("custom_components.apiMareeInfo.api_clients.async_fetch_json", new_callable=AsyncMock) as mock_fetch:
+        with patch("custom_components.apimareeinfo.api_clients.async_fetch_json", new_callable=AsyncMock) as mock_fetch:
             mock_fetch.return_value = {"data": []}
             sio = StormIO("48.5", "-2.0", "key123")
             await sio.getdata()
@@ -147,7 +147,7 @@ class TestStormIO:
     @pytest.mark.asyncio
     async def test_getdata_uses_600s_timeout(self):
         """Test that StormIO uses 600s timeout."""
-        with patch("custom_components.apiMareeInfo.api_clients.async_fetch_json", new_callable=AsyncMock) as mock_fetch:
+        with patch("custom_components.apimareeinfo.api_clients.async_fetch_json", new_callable=AsyncMock) as mock_fetch:
             mock_fetch.return_value = {"data": []}
             sio = StormIO("48.5", "-2.0", "key123")
             await sio.getdata()
@@ -157,7 +157,7 @@ class TestStormIO:
     @pytest.mark.asyncio
     async def test_getdata_includes_date_range(self):
         """Test that start/end params include 2-day range."""
-        with patch("custom_components.apiMareeInfo.api_clients.async_fetch_json", new_callable=AsyncMock) as mock_fetch:
+        with patch("custom_components.apimareeinfo.api_clients.async_fetch_json", new_callable=AsyncMock) as mock_fetch:
             mock_fetch.return_value = {"data": []}
             sio = StormIO("48.5", "-2.0", "key123")
             await sio.getdata()
@@ -171,7 +171,7 @@ class TestStormIO:
     @pytest.mark.asyncio
     async def test_getdata_no_error_return(self):
         """Test that StormIO no longer passes error_return."""
-        with patch("custom_components.apiMareeInfo.api_clients.async_fetch_json", new_callable=AsyncMock) as mock_fetch:
+        with patch("custom_components.apimareeinfo.api_clients.async_fetch_json", new_callable=AsyncMock) as mock_fetch:
             mock_fetch.return_value = {"data": []}
             sio = StormIO("48.5", "-2.0", "key123")
             await sio.getdata()
@@ -277,7 +277,7 @@ class TestApiMareeInfoGetJson:
         api = ApiMareeInfo()
         api.setport(48.5, -2.0)
 
-        with patch("custom_components.apiMareeInfo.apiMareeInfo.MeteoMarine") as mock_cls:
+        with patch("custom_components.apimareeinfo.apiMareeInfo.MeteoMarine") as mock_cls:
             mock_instance = MagicMock()
             mock_instance.getdata = AsyncMock(return_value={"data": "test"})
             mock_cls.return_value = mock_instance
@@ -291,7 +291,7 @@ class TestApiMareeInfoGetJson:
         api = ApiMareeInfo()
         api.setid("12345")
 
-        with patch("custom_components.apiMareeInfo.apiMareeInfo.MeteoMarineLive") as mock_cls:
+        with patch("custom_components.apimareeinfo.apiMareeInfo.MeteoMarineLive") as mock_cls:
             mock_instance = MagicMock()
             mock_instance.getdata = AsyncMock(return_value={"content": {}})
             mock_cls.return_value = mock_instance
@@ -305,13 +305,84 @@ class TestApiMareeInfoGetJson:
         api = ApiMareeInfo()
         api.setport(48.5, -2.0)
 
-        with patch("custom_components.apiMareeInfo.apiMareeInfo.StormIO") as mock_cls:
+        with patch("custom_components.apimareeinfo.apiMareeInfo.StormIO") as mock_cls:
             mock_instance = MagicMock()
             mock_instance.getdata = AsyncMock(return_value={"data": []})
             mock_cls.return_value = mock_instance
 
             result = await api._fetch_json("stormio", info={"stormkey": "key123"})
             assert result == {"data": []}
+
+
+class TestLiveIdResolution:
+    """Tests for resolving a live-compatible beach/spot id."""
+
+    @pytest.mark.asyncio
+    async def test_picks_beach_and_ignores_ports(self):
+        """Port ids (type 48) must be ignored; beaches are preferred."""
+        api = ApiMareeInfo()
+        api.setport(48.3917, -4.4283)
+        api.setname("Brest - Le Moulin Blanc")
+        api._nomDuPort = "Brest © SHOM - Heures Locales"
+
+        found = {
+            "contenu": [
+                {"id": 218, "type": 48, "nom": "Port", "lat": 48.3917, "lon": -4.4283},
+                {"id": 1822, "type": 49, "nom": "Spot", "lat": 48.39, "lon": -4.43},
+                {"id": 80, "type": 50, "nom": "Plage", "lat": 48.3976, "lon": -4.42887},
+            ]
+        }
+        with patch(
+            "custom_components.apimareeinfo.apiMareeInfo.ListePorts.getlisteport",
+            new_callable=AsyncMock,
+            return_value=found,
+        ) as mock_search:
+            assert await api._resolve_live_id() == "80"
+            # The configured name is used, not the generic tide API name.
+            mock_search.assert_awaited_once_with("Brest - Le Moulin Blanc", None)
+            # Resolution is cached: no second search.
+            assert await api._resolve_live_id() == "80"
+            mock_search.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_falls_back_to_name_part_after_dash(self):
+        """An exact port name only matches the port; retry with the suffix."""
+        api = ApiMareeInfo()
+        api.setport(48.3917, -4.4283)
+        api.setname("Brest - Le Moulin Blanc")
+
+        async def fake_search(term, session=None):
+            if term == "Brest - Le Moulin Blanc":
+                return {"contenu": [{"id": 218, "type": 48, "nom": "Port", "lat": 48.3917, "lon": -4.4283}]}
+            return {"contenu": [{"id": 80, "type": 50, "nom": "Plage", "lat": 48.3976, "lon": -4.42887}]}
+
+        with patch(
+            "custom_components.apimareeinfo.apiMareeInfo.ListePorts.getlisteport",
+            new=AsyncMock(side_effect=fake_search),
+        ) as mock_search:
+            assert await api._resolve_live_id() == "80"
+            assert mock_search.await_count == 2
+            assert mock_search.await_args_list[1].args[0] == "Le Moulin Blanc"
+
+    @pytest.mark.asyncio
+    async def test_returns_none_without_compatible_location(self):
+        """Only ports found nearby means live data is unavailable."""
+        api = ApiMareeInfo()
+        api.setport(48.3917, -4.4283)
+        api._nomDuPort = "Brest - Le Moulin Blanc"
+
+        found = {
+            "contenu": [
+                {"id": 218, "type": 48, "nom": "Port", "lat": 48.3917, "lon": -4.4283}
+            ]
+        }
+        with patch(
+            "custom_components.apimareeinfo.apiMareeInfo.ListePorts.getlisteport",
+            new_callable=AsyncMock,
+            return_value=found,
+        ):
+            assert await api._resolve_live_id() is None
+            assert api._live_id is None
 
 
 class TestApiMareeInfoGetInformationPort:
@@ -459,6 +530,64 @@ class TestApiMareeInfoGetters:
         date, temp = api.get_water_temperature()
         if date is not None:
             assert isinstance(date, datetime.datetime)
+
+    def test_get_water_temperature_skips_empty_value(self):
+        """An incomplete first hour must not hide the next valid temperature."""
+        from custom_components.apimareeinfo.apiMareeInfo import _utc_now
+
+        api = ApiMareeInfo()
+        now = _utc_now()
+        api._donneesPrevis = {
+            now + datetime.timedelta(hours=1): {
+                "dateComplete": now + datetime.timedelta(hours=1),
+                "teau": "",
+            },
+            now + datetime.timedelta(hours=2): {
+                "dateComplete": now + datetime.timedelta(hours=2),
+                "teau": "13",
+            },
+        }
+
+        date, temp = api.get_water_temperature()
+        assert date == now + datetime.timedelta(hours=2)
+        assert temp == 13.0
+
+    def test_get_water_temperature_normalises_comma_decimal(self):
+        """French comma decimals must be converted for HA numeric sensors."""
+        from custom_components.apimareeinfo.apiMareeInfo import _utc_now
+
+        api = ApiMareeInfo()
+        now = _utc_now()
+        api._donneesPrevis = {
+            now + datetime.timedelta(hours=1): {
+                "dateComplete": now + datetime.timedelta(hours=1),
+                "teau": "13,5",
+            },
+        }
+
+        _, temp = api.get_water_temperature()
+        assert temp == 13.5
+
+    def test_get_water_temperature_falls_back_to_past_value(self):
+        """With no future value left, return the latest valid one."""
+        from custom_components.apimareeinfo.apiMareeInfo import _utc_now
+
+        api = ApiMareeInfo()
+        now = _utc_now()
+        api._donneesPrevis = {
+            now - datetime.timedelta(hours=2): {
+                "dateComplete": now - datetime.timedelta(hours=2),
+                "teau": "12",
+            },
+            now - datetime.timedelta(hours=1): {
+                "dateComplete": now - datetime.timedelta(hours=1),
+                "teau": "12.5",
+            },
+        }
+
+        date, temp = api.get_water_temperature()
+        assert date == now - datetime.timedelta(hours=1)
+        assert temp == 12.5
 
     @pytest.mark.asyncio
     async def test_get_cloud_cover(self, sjm_meteomarine_data):

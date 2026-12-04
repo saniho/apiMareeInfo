@@ -6,7 +6,7 @@ from homeassistant.const import Platform
 
 ISSUE_URL = "https://github.com/saniho/apiMareeInfo/issues"
 
-DOMAIN = "apiMareeInfo"
+DOMAIN = "apimareeinfo"
 PLATFORMS = [Platform.SENSOR, Platform.WEATHER]
 
 CONF_SCAN_INTERVAL_HTTP = datetime.timedelta(seconds=60 * 5)
@@ -22,4 +22,4 @@ PROVIDER_STORMGLASS = "Stormglass.io"
 DEFAULT_PROVIDER = PROVIDER_MAREEINFO
 PROVIDERS = [PROVIDER_MAREEINFO]
 
-__VERSION__ = "2.1.11"
+__VERSION__ = "2.1.12"
