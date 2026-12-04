@@ -4,7 +4,7 @@ import logging
 import async_timeout
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE
+from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE, CONF_NAME
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
@@ -44,6 +44,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     maree_api = apiMareeInfo.ApiMareeInfo(version=__VERSION__)
     maree_api.setport(lat, lng)
     maree_api.setid(config.get(CONF_ID))
+    maree_api.setname(entry.title or config.get(CONF_NAME))
     maree_api.setmaxhours(maxhours)
 
     origine = "stormio" if stormkey else "MeteoMarine"

@@ -19,6 +19,22 @@ def _utc_now() -> datetime.datetime:
     return datetime.datetime.now(tz=datetime.timezone.utc).replace(tzinfo=None)
 
 
+def _distance_km(
+    lat1: float, lon1: float, lat2: float, lon2: float
+) -> float:
+    """Return the great-circle distance between two points in kilometres."""
+    radius = 6371.0
+    d_lat = math.radians(lat2 - lat1)
+    d_lon = math.radians(lon2 - lon1)
+    a = (
+        math.sin(d_lat / 2) ** 2
+        + math.cos(math.radians(lat1))
+        * math.cos(math.radians(lat2))
+        * math.sin(d_lon / 2) ** 2
+    )
+    return 2 * radius * math.asin(math.sqrt(a))
+
+
 class ApiMareeInfo:
     """Classe principale d'accès aux données marées et météo."""
 
@@ -31,6 +47,11 @@ class ApiMareeInfo:
         self._lat: float | None = None
         self._lng: float | None = None
         self._id: str | None = None
+        self._name: str | None = None
+        # The live API only accepts beach (type 50) or surf-spot (type 49)
+        # ids. Port ids (type 48) make it return HTTP 500.
+        self._live_id: str | None = None
+        self._live_id_resolved: bool = False
         self._message: str = ""
         self._error: bool = False
         self._errorMessage: str = ""
@@ -54,7 +75,7 @@ class ApiMareeInfo:
             api = MeteoMarine(self._lat, self._lng)  # type: ignore[arg-type]
             return await api.getdata(session)
         elif origine == "MeteoMarineLive":
-            api_live = MeteoMarineLive(self._id)  # type: ignore[arg-type]
+            api_live = MeteoMarineLive(self._live_id or self._id)  # type: ignore[arg-type]
             return await api_live.getdata(session)
         elif origine == "stormio":
             api_storm = StormIO(self._lat, self._lng, info["stormkey"])  # type: ignore[arg-type, index]
@@ -72,8 +93,94 @@ class ApiMareeInfo:
     def setid(self, id: str) -> None:
         self._id = id
 
+    def setname(self, name: str | None) -> None:
+        self._name = name
+
     def setmaxhours(self, maxhours: int) -> None:
         self._maxhours = maxhours
+
+    async def _resolve_live_id(self, session: Any | None = None) -> str | None:
+        """Find the closest beach/spot id accepted by the live endpoint.
+
+        The live forecast API rejects port ids (type 48) with HTTP 500. It
+        only works with beach ids (type 50) and surf-spot ids (type 49), so
+        search for the port name and pick the nearest compatible location.
+        """
+        if self._live_id_resolved:
+            return self._live_id
+        if self._lat is None or self._lng is None:
+            return None
+
+        # The tide API often returns a generic name ("Brest © SHOM"), and an
+        # exact port name ("Brest - Le Moulin Blanc") only matches the port
+        # itself. Try the full name first, then the parts around " - ".
+        search_terms: list[str] = []
+        for base in (self._name, self._nomDuPort):
+            if not base:
+                continue
+            base = base.split("©")[0].strip()
+            if not base:
+                continue
+            terms = [base]
+            if " - " in base:
+                left, right = base.split(" - ", 1)
+                terms.extend([right.strip(), left.strip()])
+            for term in terms:
+                if len(term) >= 3 and term not in search_terms:
+                    search_terms.append(term)
+
+        searched = False
+        for search_term in search_terms:
+            try:
+                result = await ListePorts().getlisteport(search_term, session)
+            except Exception as err:  # pylint: disable=broad-except
+                # Keep the flag unset so a transient failure is retried later.
+                _LOGGER.warning(
+                    "Unable to resolve live forecast id for %s: %s",
+                    search_term,
+                    err,
+                )
+                continue
+
+            searched = True
+            candidates: list[tuple[int, float, str]] = []
+            for item in (result or {}).get("contenu", []):
+                item_type = item.get("type")
+                if item_type not in (49, 50) or item.get("id") is None:
+                    continue
+                try:
+                    lat = float(item["lat"])
+                    lon = float(item["lon"])
+                except (KeyError, TypeError, ValueError):
+                    continue
+                # Beaches (type 50) are the live API's primary target, so prefer
+                # them over surf spots when both are available.
+                type_priority = 0 if item_type == 50 else 1
+                candidates.append(
+                    (
+                        type_priority,
+                        _distance_km(self._lat, self._lng, lat, lon),
+                        str(item["id"]),
+                    )
+                )
+
+            if candidates:
+                self._live_id_resolved = True
+                _, _, self._live_id = min(candidates)
+                _LOGGER.debug(
+                    "Resolved live forecast id %s for %s",
+                    self._live_id,
+                    search_term,
+                )
+                return self._live_id
+
+        if searched:
+            self._live_id_resolved = True
+            _LOGGER.debug(
+                "No beach or surf-spot found near %s for live data",
+                self._name or self._nomDuPort,
+            )
+        return None
 
     # ------------------------------------------------------------------
     # Data loading
@@ -95,7 +202,8 @@ class ApiMareeInfo:
             parsed = parse_meteo_marine(jsondata or {}, self._lat, self._lng)
             self._apply_parsed(parsed)
 
-            if self._id:
+            live_id = await self._resolve_live_id(session)
+            if live_id:
                 try:
                     live_jsondata = await self._fetch_json(
                         "MeteoMarineLive", session=session
@@ -104,8 +212,9 @@ class ApiMareeInfo:
                     # Live observations are optional. A failure here must not hide
                     # the tide and hourly forecast data fetched above.
                     _LOGGER.warning(
-                        "Live marine data unavailable for port %s: %s",
+                        "Live marine data unavailable for port %s (live id %s): %s",
                         self._id,
+                        live_id,
                         err,
                     )
                 else:

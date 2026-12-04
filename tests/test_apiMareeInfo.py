@@ -314,6 +314,77 @@ class TestApiMareeInfoGetJson:
             assert result == {"data": []}
 
 
+class TestLiveIdResolution:
+    """Tests for resolving a live-compatible beach/spot id."""
+
+    @pytest.mark.asyncio
+    async def test_picks_beach_and_ignores_ports(self):
+        """Port ids (type 48) must be ignored; beaches are preferred."""
+        api = ApiMareeInfo()
+        api.setport(48.3917, -4.4283)
+        api.setname("Brest - Le Moulin Blanc")
+        api._nomDuPort = "Brest © SHOM - Heures Locales"
+
+        found = {
+            "contenu": [
+                {"id": 218, "type": 48, "nom": "Port", "lat": 48.3917, "lon": -4.4283},
+                {"id": 1822, "type": 49, "nom": "Spot", "lat": 48.39, "lon": -4.43},
+                {"id": 80, "type": 50, "nom": "Plage", "lat": 48.3976, "lon": -4.42887},
+            ]
+        }
+        with patch(
+            "custom_components.apiMareeInfo.apiMareeInfo.ListePorts.getlisteport",
+            new_callable=AsyncMock,
+            return_value=found,
+        ) as mock_search:
+            assert await api._resolve_live_id() == "80"
+            # The configured name is used, not the generic tide API name.
+            mock_search.assert_awaited_once_with("Brest - Le Moulin Blanc", None)
+            # Resolution is cached: no second search.
+            assert await api._resolve_live_id() == "80"
+            mock_search.assert_awaited_once()
+
+    @pytest.mark.asyncio
+    async def test_falls_back_to_name_part_after_dash(self):
+        """An exact port name only matches the port; retry with the suffix."""
+        api = ApiMareeInfo()
+        api.setport(48.3917, -4.4283)
+        api.setname("Brest - Le Moulin Blanc")
+
+        async def fake_search(term, session=None):
+            if term == "Brest - Le Moulin Blanc":
+                return {"contenu": [{"id": 218, "type": 48, "nom": "Port", "lat": 48.3917, "lon": -4.4283}]}
+            return {"contenu": [{"id": 80, "type": 50, "nom": "Plage", "lat": 48.3976, "lon": -4.42887}]}
+
+        with patch(
+            "custom_components.apiMareeInfo.apiMareeInfo.ListePorts.getlisteport",
+            new=AsyncMock(side_effect=fake_search),
+        ) as mock_search:
+            assert await api._resolve_live_id() == "80"
+            assert mock_search.await_count == 2
+            assert mock_search.await_args_list[1].args[0] == "Le Moulin Blanc"
+
+    @pytest.mark.asyncio
+    async def test_returns_none_without_compatible_location(self):
+        """Only ports found nearby means live data is unavailable."""
+        api = ApiMareeInfo()
+        api.setport(48.3917, -4.4283)
+        api._nomDuPort = "Brest - Le Moulin Blanc"
+
+        found = {
+            "contenu": [
+                {"id": 218, "type": 48, "nom": "Port", "lat": 48.3917, "lon": -4.4283}
+            ]
+        }
+        with patch(
+            "custom_components.apiMareeInfo.apiMareeInfo.ListePorts.getlisteport",
+            new_callable=AsyncMock,
+            return_value=found,
+        ):
+            assert await api._resolve_live_id() is None
+            assert api._live_id is None
+
+
 class TestApiMareeInfoGetInformationPort:
     """Tests for getinformationport parsing."""
 
