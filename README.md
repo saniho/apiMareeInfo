@@ -3,11 +3,11 @@
 Intégration Home Assistant pour récupérer les informations de marée et de météo marine.
 
 ## Version actuelle
-**v2.1.12** - Correction des données live MeteoConsult
+**v2.1.12-beta1** - Correction des données live MeteoConsult
 
 ## 📝 Changelog
 
-### v2.1.12
+### v2.1.12-beta1
 - 🐛 **Données live MeteoConsult** : L'endpoint `forecasts/live` n'accepte que les ids de plage (type 50) ou de spot (type 49) ; l'id de port (type 48) provoquait une erreur HTTP 500. L'intégration recherche désormais la plage/le spot le plus proche du port.
 - 🌐 **Headers HTTP** : `sec-ch-ua` et `User-Agent` mis à jour vers Chrome 158 (l'ancienne version était bloquée par MeteoConsult).
 
