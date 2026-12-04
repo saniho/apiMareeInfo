@@ -3,9 +3,13 @@
 Intégration Home Assistant pour récupérer les informations de marée et de météo marine.
 
 ## Version actuelle
-**v2.1.12-beta2** - Domaine d'intégration minuscule + corrections live
+**v2.1.12-beta3** - Température de l'eau plus robuste
 
 ## 📝 Changelog
+
+### v2.1.12-beta3
+- 🌡️ **Température de l'eau** : ignore les prévisions dont `teau` est vide (souvent la première heure incomplète) et utilise la dernière valeur valide en repli, au lieu d'afficher `unavailable`.
+- 🔎 **Diagnostic** : attributs `data_source` et `forecast_count` ajoutés au capteur température.
 
 ### v2.1.12-beta2
 - 🏷️ **Domaine d'intégration** : renommé `apiMareeInfo` → `apimareeinfo`. Home Assistant refuse désormais les domaines contenant des majuscules (`is not a valid integration domain`).

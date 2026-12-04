@@ -531,6 +531,48 @@ class TestApiMareeInfoGetters:
         if date is not None:
             assert isinstance(date, datetime.datetime)
 
+    def test_get_water_temperature_skips_empty_value(self):
+        """An incomplete first hour must not hide the next valid temperature."""
+        from custom_components.apimareeinfo.apiMareeInfo import _utc_now
+
+        api = ApiMareeInfo()
+        now = _utc_now()
+        api._donneesPrevis = {
+            now + datetime.timedelta(hours=1): {
+                "dateComplete": now + datetime.timedelta(hours=1),
+                "teau": "",
+            },
+            now + datetime.timedelta(hours=2): {
+                "dateComplete": now + datetime.timedelta(hours=2),
+                "teau": "13",
+            },
+        }
+
+        date, temp = api.get_water_temperature()
+        assert date == now + datetime.timedelta(hours=2)
+        assert temp == "13"
+
+    def test_get_water_temperature_falls_back_to_past_value(self):
+        """With no future value left, return the latest valid one."""
+        from custom_components.apimareeinfo.apiMareeInfo import _utc_now
+
+        api = ApiMareeInfo()
+        now = _utc_now()
+        api._donneesPrevis = {
+            now - datetime.timedelta(hours=2): {
+                "dateComplete": now - datetime.timedelta(hours=2),
+                "teau": "12",
+            },
+            now - datetime.timedelta(hours=1): {
+                "dateComplete": now - datetime.timedelta(hours=1),
+                "teau": "12.5",
+            },
+        }
+
+        date, temp = api.get_water_temperature()
+        assert date == now - datetime.timedelta(hours=1)
+        assert temp == "12.5"
+
     @pytest.mark.asyncio
     async def test_get_cloud_cover(self, sjm_meteomarine_data):
         """Test get_cloud_cover returns a value."""

@@ -302,11 +302,26 @@ class ApiMareeInfo:
         return None, 0
 
     def get_water_temperature(self) -> tuple[datetime.datetime | None, str]:
+        """Return the next valid sea temperature and its forecast time.
+
+        Some API entries have an empty/missing ``teau`` (typically the first
+        incomplete hour). Skip them instead of exposing an empty value, then
+        fall back to the most recent valid value if no future one exists.
+        """
         now = _utc_now()
-        for dt in self._donneesPrevis.keys():
-            if self._donneesPrevis[dt]["dateComplete"] > now:
-                return self._donneesPrevis[dt]["dateComplete"], self._donneesPrevis[dt]["teau"]
-        return None, ""
+        fallback: tuple[datetime.datetime, str] | None = None
+        for dt in sorted(self._donneesPrevis.keys()):
+            forecast = self._donneesPrevis[dt]
+            teau = forecast.get("teau")
+            try:
+                float(teau)  # type: ignore[arg-type]
+            except (TypeError, ValueError):
+                continue
+            date_complete = forecast["dateComplete"]
+            if date_complete > now:
+                return date_complete, teau  # type: ignore[return-value]
+            fallback = (date_complete, teau)  # type: ignore[assignment]
+        return fallback or (None, "")
 
     def get_1h_forecast(self) -> tuple[datetime.datetime, dict[str, str], str]:
         now = _utc_now()
@@ -616,6 +631,8 @@ class ApiMareeInfo:
             dateTemperatureEau.strftime("%d/%m %H:%M") if dateTemperatureEau else ""
         )
         sc["teau"] = teau
+        sc["data_source"] = self._get_data_source()
+        sc["forecast_count"] = len(self._donneesPrevis)
 
         return state, sc
 
