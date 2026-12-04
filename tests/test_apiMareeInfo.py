@@ -550,7 +550,23 @@ class TestApiMareeInfoGetters:
 
         date, temp = api.get_water_temperature()
         assert date == now + datetime.timedelta(hours=2)
-        assert temp == "13"
+        assert temp == 13.0
+
+    def test_get_water_temperature_normalises_comma_decimal(self):
+        """French comma decimals must be converted for HA numeric sensors."""
+        from custom_components.apimareeinfo.apiMareeInfo import _utc_now
+
+        api = ApiMareeInfo()
+        now = _utc_now()
+        api._donneesPrevis = {
+            now + datetime.timedelta(hours=1): {
+                "dateComplete": now + datetime.timedelta(hours=1),
+                "teau": "13,5",
+            },
+        }
+
+        _, temp = api.get_water_temperature()
+        assert temp == 13.5
 
     def test_get_water_temperature_falls_back_to_past_value(self):
         """With no future value left, return the latest valid one."""
@@ -571,7 +587,7 @@ class TestApiMareeInfoGetters:
 
         date, temp = api.get_water_temperature()
         assert date == now - datetime.timedelta(hours=1)
-        assert temp == "12.5"
+        assert temp == 12.5
 
     @pytest.mark.asyncio
     async def test_get_cloud_cover(self, sjm_meteomarine_data):

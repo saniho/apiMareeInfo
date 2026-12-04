@@ -301,27 +301,31 @@ class ApiMareeInfo:
                     return self._donneesPrevis[dt]["dateComplete"], float(precip) if precip else 0.0
         return None, 0
 
-    def get_water_temperature(self) -> tuple[datetime.datetime | None, str]:
+    def get_water_temperature(self) -> tuple[datetime.datetime | None, float | None]:
         """Return the next valid sea temperature and its forecast time.
 
         Some API entries have an empty/missing ``teau`` (typically the first
         incomplete hour). Skip them instead of exposing an empty value, then
         fall back to the most recent valid value if no future one exists.
+        Comma decimals ("13,5") are normalised because Home Assistant rejects
+        non-numeric states for temperature sensors.
         """
         now = _utc_now()
-        fallback: tuple[datetime.datetime, str] | None = None
+        fallback: tuple[datetime.datetime, float] | None = None
         for dt in sorted(self._donneesPrevis.keys()):
             forecast = self._donneesPrevis[dt]
             teau = forecast.get("teau")
+            if isinstance(teau, str):
+                teau = teau.strip().replace(",", ".")
             try:
-                float(teau)  # type: ignore[arg-type]
+                value = float(teau)  # type: ignore[arg-type]
             except (TypeError, ValueError):
                 continue
             date_complete = forecast["dateComplete"]
             if date_complete > now:
-                return date_complete, teau  # type: ignore[return-value]
-            fallback = (date_complete, teau)  # type: ignore[assignment]
-        return fallback or (None, "")
+                return date_complete, value
+            fallback = (date_complete, value)
+        return fallback or (None, None)
 
     def get_1h_forecast(self) -> tuple[datetime.datetime, dict[str, str], str]:
         now = _utc_now()
