@@ -20,6 +20,8 @@ def mock_coordinator():
     coordinator = MagicMock()
     coordinator.data = MagicMock()
     coordinator.data.get_port_name.return_value = "Saint-Malo"
+    coordinator.data.get_name.return_value = ""
+    coordinator.data.get_device_name.return_value = "Maree Saint-Malo"
     coordinator.data.getcopyright.return_value = "\u00a9SHOM"
     return coordinator
 

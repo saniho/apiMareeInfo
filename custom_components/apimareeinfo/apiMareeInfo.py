@@ -252,6 +252,17 @@ class ApiMareeInfo:
             return self._nomDuPort.split("©")[0].strip()
         return "Unknown"
 
+    def get_device_name(self) -> str:
+        """Return the device name, preferring the user-configured name.
+
+        The tide station returned by the API (e.g. "Saint-Jean-de-Monts") is
+        often not the place the user configured (e.g. "Plage des Demoiselles").
+        """
+        name = (self._name or "").strip() or self.get_port_name()
+        if name.lower().startswith("maree"):
+            return name
+        return f"Maree {name}"
+
     def getcopyright(self) -> str:
         return "©SHOM"
 

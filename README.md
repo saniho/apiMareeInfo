@@ -3,9 +3,14 @@
 Intégration Home Assistant pour récupérer les informations de marée et de météo marine.
 
 ## Version actuelle
-**v2.1.13** - Prévisions météo numériques, CI verte et métadonnées HACS
+**v2.1.14** - Configuration des plages et nom de l'appareil
 
 ## 📝 Changelog
+
+### v2.1.14
+- 🏖️ **Configuration d'une plage** : le libellé n'affiche plus « (Inconnu) » ; un nom d'équipement vide retombe sur le nom de la plage ; une sélection perdue (rechargement/redémarrage) renvoie vers la recherche au lieu d'une erreur inconnue.
+- 🏷️ **Nom de l'appareil** : il utilise désormais le nom saisi lors de la configuration (« Maree Plage des Demoiselles ») et non plus la station de marée SHOM renvoyée par l'API (« Maree Saint-Jean-de-Monts »). La station reste visible dans le champ « Modèle ».
+- 🔌 **Dépendance `async_timeout` supprimée** : remplacée par `asyncio.timeout`. Sur une installation Home Assistant récente, `async_timeout` n'est pas fourni et l'intégration pouvait échouer au démarrage.
 
 ### v2.1.13
 - 🌦️ **Prévisions météo** : température, vent, pluie, pression et nébulosité sont converties en nombres (elles étaient exposées sous forme de texte, ce qui pouvait casser les cartes et automatisations).

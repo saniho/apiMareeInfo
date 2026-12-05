@@ -28,6 +28,11 @@ CONF_PORT_SEARCH = "port_search"
 CONF_PORT_SELECT = "port_select"
 
 
+def _clean_name(name: str) -> str:
+    """Return a display name without the unknown-country suffix."""
+    return name.replace(" (Inconnu)", "").strip()
+
+
 class ApiMareeInfoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type: ignore[call-arg]
     """Handle a config flow for apiMareeInfo."""
 
@@ -56,14 +61,20 @@ class ApiMareeInfoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type:
                 ):
                     errors["base"] = "no_ports_found"
                 else:
-                    self.ports = {
-                        f"{port['nom']} ({port.get('pays', port.get('departement', 'Inconnu'))})": {
+                    self.ports = {}
+                    for port in found_ports["contenu"]:
+                        label = port["nom"]
+                        country = port.get("pays") or port.get("departement")
+                        if country:
+                            label = f"{label} ({country})"
+                        if label in self.ports:
+                            # Several beaches can share a name: keep both.
+                            label = f"{label} #{port.get('id')}"
+                        self.ports[label] = {
                             "lat": port["lat"],
                             "lon": port["lon"],
                             "id": port.get("id"),
                         }
-                        for port in found_ports["contenu"]
-                    }
                     return await self.async_step_select_port()
             except Exception:  # pylint: disable=broad-except
                 _LOGGER.exception("Failed to search for ports")
@@ -80,7 +91,17 @@ class ApiMareeInfoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type:
         errors: dict[str, str] = {}
         if user_input is not None:
             selected_port_name = user_input[CONF_PORT_SELECT]
-            port_details = self.ports[selected_port_name]
+            port_details = self.ports.get(selected_port_name)
+
+            if port_details is None:
+                # The flow state can be lost (restart, reload) between the form
+                # and its submission. Ask for the search again instead of
+                # raising a KeyError that HA reports as "Unknown error".
+                return self.async_show_form(
+                    step_id="user",
+                    data_schema=vol.Schema({vol.Required(CONF_PORT_SEARCH): str}),
+                    errors={"base": "no_ports_found"},
+                )
 
             lat = port_details["lat"]
             lon = port_details["lon"]
@@ -88,12 +109,13 @@ class ApiMareeInfoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):  # type:
             await self.async_set_unique_id(f"{DEFAULT_PROVIDER}-{lat}-{lon}")
             self._abort_if_unique_id_configured()
 
+            default_name = _clean_name(selected_port_name)
             data = {
                 CONF_PROVIDER: DEFAULT_PROVIDER,
                 CONF_LATITUDE: lat,
                 CONF_LONGITUDE: lon,
                 CONF_ID: port_details.get("id"),
-                CONF_NAME: user_input.get(CONF_NAME, selected_port_name),
+                CONF_NAME: user_input.get(CONF_NAME) or default_name,
                 CONF_MAXHOURS: user_input[CONF_MAXHOURS],
             }
 

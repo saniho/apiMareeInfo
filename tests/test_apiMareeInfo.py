@@ -225,6 +225,25 @@ class TestApiMareeInfo:
         api = ApiMareeInfo()
         assert api.get_port_name() == "Unknown"
 
+    def test_get_device_name_uses_configured_name(self):
+        """The device must be named after the configured place, not the station."""
+        api = ApiMareeInfo()
+        api._nomDuPort = "Saint-Jean-de-Monts © SHOM"
+        api.setname("Plage des Demoiselles")
+        assert api.get_device_name() == "Maree Plage des Demoiselles"
+
+    def test_get_device_name_falls_back_to_station(self):
+        """Without a configured name, the tide station is used."""
+        api = ApiMareeInfo()
+        api._nomDuPort = "Saint-Jean-de-Monts © SHOM"
+        assert api.get_device_name() == "Maree Saint-Jean-de-Monts"
+
+    def test_get_device_name_does_not_duplicate_prefix(self):
+        """A name already starting with 'Maree' is kept as-is."""
+        api = ApiMareeInfo()
+        api.setname("Maree du port")
+        assert api.get_device_name() == "Maree du port"
+
     def test_getcopyright(self):
         """Test copyright returns SHOM."""
         api = ApiMareeInfo()
