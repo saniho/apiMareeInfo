@@ -223,7 +223,7 @@ class TestAsyncFetchJson:
         )
 
         call_kwargs = mock_session.get.call_args
-        assert call_kwargs[1]["timeout"] == 60
+        assert call_kwargs[1]["timeout"] == aiohttp.ClientTimeout(total=60)
 
     @pytest.mark.asyncio
     async def test_fetch_raises_network_error(self):

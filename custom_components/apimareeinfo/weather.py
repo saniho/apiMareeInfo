@@ -1,5 +1,6 @@
 """Weather platform for apiMareeInfo."""
 import logging
+from typing import Any
 from datetime import datetime, timezone
 
 from homeassistant.components.weather import (
@@ -10,13 +11,31 @@ from homeassistant.components.weather import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import UnitOfTemperature, UnitOfSpeed, UnitOfPrecipitationDepth
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.device_registry import DeviceEntryType
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 
+from .apiMareeInfo import ApiMareeInfo
 from .const import DOMAIN, __VERSION__
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _as_float(value: Any) -> float | None:
+    """Convert an API value (often a string with a comma decimal) to float."""
+    if value is None or value == "":
+        return None
+    try:
+        return float(str(value).replace(",", "."))
+    except (TypeError, ValueError):
+        return None
+
+
+def _as_int(value: Any) -> int | None:
+    """Convert an API value to int, rounding floats."""
+    number = _as_float(value)
+    return None if number is None else round(number)
 
 CONDITION_MAP = {
     "c0000": "sunny",
@@ -54,7 +73,7 @@ async def async_setup_entry(
     async_add_entities([MareeWeather(coordinator, id_port)], True)
 
 
-class MareeWeather(CoordinatorEntity, WeatherEntity):
+class MareeWeather(CoordinatorEntity[DataUpdateCoordinator[ApiMareeInfo]], WeatherEntity):
     """Representation of a weather entity."""
 
     _attr_has_entity_name = True
@@ -62,7 +81,7 @@ class MareeWeather(CoordinatorEntity, WeatherEntity):
     _attr_native_wind_speed_unit = UnitOfSpeed.KILOMETERS_PER_HOUR
     _attr_native_precipitation_unit = UnitOfPrecipitationDepth.MILLIMETERS
 
-    def __init__(self, coordinator: DataUpdateCoordinator, id_port: str):
+    def __init__(self, coordinator: DataUpdateCoordinator[ApiMareeInfo], id_port: str):
         """Initialize the weather entity."""
         super().__init__(coordinator)
         self._id_port = id_port
@@ -76,7 +95,7 @@ class MareeWeather(CoordinatorEntity, WeatherEntity):
             manufacturer="apiMareeInfo",
             model=self.coordinator.data.getcopyright(),
             sw_version=__VERSION__,
-            entry_type="service",
+            entry_type=DeviceEntryType.SERVICE,
         )
 
     @property
@@ -205,13 +224,15 @@ class MareeWeather(CoordinatorEntity, WeatherEntity):
             
             forecast = Forecast(
                 datetime=dt.isoformat(),
-                native_temperature=data.get("t"),
-                native_wind_speed=data.get("forcevnds"),
-                wind_bearing=data.get("dirvdegres"),
-                native_precipitation=data.get("precipitation"),
-                native_pressure=data.get("pressure") or data.get("pression"),
+                native_temperature=_as_float(data.get("t")),
+                native_wind_speed=_as_float(data.get("forcevnds")),
+                wind_bearing=_as_float(data.get("dirvdegres")),
+                native_precipitation=_as_float(data.get("precipitation")),
+                native_pressure=_as_float(
+                    data.get("pressure") or data.get("pression")
+                ),
                 condition=self._map_condition(data.get("nebu"), dt),
-                cloud_coverage=data.get("nuagecouverture"),
+                cloud_coverage=_as_int(data.get("nuagecouverture")),
             )
             forecasts.append(forecast)
         return forecasts

@@ -28,6 +28,8 @@ def mock_hass():
     """Return a minimal mock hass object."""
     hass = MagicMock()
     hass.data = {}
+    # The config flow checks for an existing entry with the same unique id.
+    hass.config_entries.async_entry_for_domain_unique_id.return_value = None
     return hass
 
 
@@ -376,12 +378,22 @@ class TestOptionsFlowHandler:
 
     @pytest.fixture
     def handler(self):
-        """Return an OptionsFlowHandler with mock config_entry."""
+        """Return an OptionsFlowHandler wired to a mock config entry.
+
+        The ``config_entry`` attribute must not be assigned directly: Home
+        Assistant reports the deprecated usage and refuses it outside an
+        integration frame. Instead, mimic the flow manager: set ``handler`` to
+        the entry id and let ``hass.config_entries`` resolve the entry.
+        """
         h = OptionsFlowHandler()
         entry = MagicMock()
+        entry.entry_id = "test_entry"
         entry.options = {CONF_MAXHOURS: 6}
         entry.data = {CONF_MAXHOURS: 6}
-        h.config_entry = entry
+        hass = MagicMock()
+        hass.config_entries.async_get_known_entry.return_value = entry
+        h.hass = hass
+        h.handler = entry.entry_id
         return h
 
     @pytest.mark.asyncio

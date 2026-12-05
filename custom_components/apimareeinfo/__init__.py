@@ -43,7 +43,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
 
     maree_api = apiMareeInfo.ApiMareeInfo(version=__VERSION__)
     maree_api.setport(lat, lng)
-    maree_api.setid(config.get(CONF_ID))
+    maree_api.setid(str(config.get(CONF_ID) or ""))
     maree_api.setname(entry.title or config.get(CONF_NAME))
     maree_api.setmaxhours(maxhours)
 
@@ -69,13 +69,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
         except Exception as err:
             raise UpdateFailed(f"Error communicating with API: {err}") from err
 
-    coordinator = DataUpdateCoordinator(
-        hass,
-        _LOGGER,
-        name=f"{DOMAIN}-{id_port}",
-        update_method=async_update_data,
-        update_interval=DEFAULT_SCAN_INTERVAL,
-        config_entry=entry,
+    coordinator: DataUpdateCoordinator[apiMareeInfo.ApiMareeInfo] = (
+        DataUpdateCoordinator(
+            hass,
+            _LOGGER,
+            name=f"{DOMAIN}-{id_port}",
+            update_method=async_update_data,
+            update_interval=DEFAULT_SCAN_INTERVAL,
+            config_entry=entry,
+        )
     )
 
     await coordinator.async_config_entry_first_refresh()

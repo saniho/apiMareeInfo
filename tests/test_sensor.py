@@ -12,7 +12,6 @@ from homeassistant.const import (
     UnitOfTemperature,
 )
 
-from custom_components.apimareeinfo.sensor import MareeSensor
 from custom_components.apimareeinfo.const import DOMAIN, __VERSION__
 
 from .conftest import make_sensor, make_sensor_with_manager
@@ -35,8 +34,8 @@ class TestMareeSensorBase:
         assert info["entry_type"] == "service"
 
     def test_has_entity_name(self, mock_coordinator):
-        make_sensor("maree_du_jour", mock_coordinator)
-        assert MareeSensor._attr_has_entity_name is True
+        sensor = make_sensor("maree_du_jour", mock_coordinator)
+        assert sensor.has_entity_name is True
 
 
 # ---------------------------------------------------------------------------

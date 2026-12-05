@@ -23,12 +23,14 @@ from homeassistant.const import (
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.device_registry import DeviceEntryType
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.update_coordinator import (
     CoordinatorEntity,
     DataUpdateCoordinator,
 )
 
+from .apiMareeInfo import ApiMareeInfo
 from .const import (
     __VERSION__,
     DOMAIN,
@@ -37,7 +39,7 @@ from .const import (
 _LOGGER = logging.getLogger(__name__)
 
 
-@dataclass(kw_only=True)
+@dataclass(kw_only=True, frozen=True)
 class MareeSensorEntityDescription(SensorEntityDescription):
     """Describe a Maree sensor."""
 
@@ -231,7 +233,7 @@ async def async_setup_entry(
     async_add_entities(entities, True)
 
 
-class MareeSensor(CoordinatorEntity, SensorEntity):
+class MareeSensor(CoordinatorEntity[DataUpdateCoordinator[ApiMareeInfo]], SensorEntity):
     """Generic Maree sensor using SensorEntityDescription."""
 
     _attr_has_entity_name = True
@@ -239,7 +241,7 @@ class MareeSensor(CoordinatorEntity, SensorEntity):
 
     def __init__(
         self,
-        coordinator: DataUpdateCoordinator,
+        coordinator: DataUpdateCoordinator[ApiMareeInfo],
         id_port: str,
         description: MareeSensorEntityDescription,
     ) -> None:
@@ -258,7 +260,7 @@ class MareeSensor(CoordinatorEntity, SensorEntity):
             manufacturer="apiMareeInfo",
             model=self.coordinator.data.getcopyright(),
             sw_version=__VERSION__,
-            entry_type="service",
+            entry_type=DeviceEntryType.SERVICE,
         )
 
     def _get_status(self) -> tuple[Any, dict[str, Any]]:

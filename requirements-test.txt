@@ -4,5 +4,6 @@ pytest-cov>=5.0
 aioresponses>=0.7
 aiohttp>=3.9
 async-timeout>=4.0
+homeassistant==2025.1.4
 mypy>=1.10
 ruff>=0.5
