@@ -29,7 +29,7 @@ class TestMareeSensorBase:
         assert info["identifiers"] == {(DOMAIN, "port123")}
         assert info["name"] == "Maree Saint-Malo"
         assert info["manufacturer"] == "apiMareeInfo"
-        assert info["model"] == "\u00a9SHOM"
+        assert info["model"] == "Saint-Malo \u00a9SHOM"
         assert info["sw_version"] == __VERSION__
         assert info["entry_type"] == "service"
 

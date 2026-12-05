@@ -256,9 +256,12 @@ class MareeSensor(CoordinatorEntity[DataUpdateCoordinator[ApiMareeInfo]], Sensor
     def device_info(self) -> DeviceInfo:
         return DeviceInfo(
             identifiers={(DOMAIN, self._id_port)},
-            name=f"Maree {self.coordinator.data.get_port_name()}",
+            name=self.coordinator.data.get_device_name(),
             manufacturer="apiMareeInfo",
-            model=self.coordinator.data.getcopyright(),
+            model=(
+                f"{self.coordinator.data.get_port_name()} "
+                f"{self.coordinator.data.getcopyright()}"
+            ),
             sw_version=__VERSION__,
             entry_type=DeviceEntryType.SERVICE,
         )

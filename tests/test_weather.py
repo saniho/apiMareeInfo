@@ -27,6 +27,8 @@ def mock_coordinator():
     coordinator = MagicMock()
     coordinator.data = MagicMock()
     coordinator.data.get_port_name.return_value = "Saint-Malo"
+    coordinator.data.get_name.return_value = ""
+    coordinator.data.get_device_name.return_value = "Maree Saint-Malo"
     coordinator.data.getcopyright.return_value = "©SHOM"
     coordinator.data.get_current_live_data.return_value = None
     coordinator.data.get_forecast_data.return_value = {}
@@ -62,7 +64,7 @@ def test_device_info(weather, mock_coordinator):
     assert info["identifiers"] == {(DOMAIN, "port_123")}
     assert info["name"] == "Maree Saint-Malo"
     assert info["manufacturer"] == "apiMareeInfo"
-    assert info["model"] == "©SHOM"
+    assert info["model"] == "Saint-Malo ©SHOM"
     assert info["entry_type"] == "service"
 
 

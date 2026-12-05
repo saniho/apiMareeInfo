@@ -3,9 +3,12 @@
 Intégration Home Assistant pour récupérer les informations de marée et de météo marine.
 
 ## Version actuelle
-**v2.1.14-beta1** - Configuration des plages et dépendances HA
+**v2.1.14-beta2** - Nom de l'appareil = lieu configuré
 
 ## 📝 Changelog
+
+### v2.1.14-beta2
+- 🏷️ **Nom de l'appareil** : il utilise désormais le nom saisi lors de la configuration (« Maree Plage des Demoiselles ») et non plus la station de marée SHOM renvoyée par l'API (« Maree Saint-Jean-de-Monts »). La station reste visible dans le champ « Modèle ».
 
 ### v2.1.14-beta1
 - 🏖️ **Configuration d'une plage** : le libellé n'affiche plus « (Inconnu) » ; un nom d'équipement vide retombe sur le nom de la plage ; une sélection perdue (rechargement/redémarrage) renvoie vers la recherche au lieu d'une erreur inconnue.
