@@ -103,6 +103,35 @@ class TestStepUser:
         assert result["step_id"] == "select_port"
 
     @pytest.mark.asyncio
+    async def test_beach_without_country_has_clean_label(self, flow):
+        """A beach without country must not be labelled '(Inconnu)'."""
+        mock_api = MagicMock()
+        mock_api.getlisteport = AsyncMock(
+            return_value={
+                "contenu": [
+                    {
+                        "nom": "Plage des Demoiselles",
+                        "pays": None,
+                        "lat": 46.7711,
+                        "lon": -2.05306,
+                        "id": 922,
+                    }
+                ]
+            }
+        )
+
+        with patch(
+            "custom_components.apimareeinfo.config_flow.ListePorts",
+            return_value=mock_api,
+        ), patch(
+            "custom_components.apimareeinfo.config_flow.async_get_clientsession",
+        ):
+            await flow.async_step_user({CONF_PORT_SEARCH: "Demoiselles"})
+
+        assert list(flow.ports) == ["Plage des Demoiselles"]
+        assert flow.ports["Plage des Demoiselles"]["id"] == 922
+
+    @pytest.mark.asyncio
     async def test_search_empty_response_shows_no_ports_found(self, flow):
         """Empty 'contenu' from the API surfaces 'no_ports_found' error."""
         mock_api = MagicMock()
@@ -199,8 +228,8 @@ class TestStepUser:
         assert "Brest (Finistere)" in flow.ports
 
     @pytest.mark.asyncio
-    async def test_search_falls_back_to_unknown_when_no_geo_info(self, flow):
-        """Port keys fall back to 'Inconnu' when neither pays nor departement."""
+    async def test_search_has_no_suffix_when_no_geo_info(self, flow):
+        """Port keys have no country suffix when neither pays nor departement."""
         response = {
             "contenu": [
                 {
@@ -221,7 +250,7 @@ class TestStepUser:
         ):
             await flow.async_step_user({CONF_PORT_SEARCH: "test"})
 
-        assert "GhostPort (Inconnu)" in flow.ports
+        assert "GhostPort" in flow.ports
 
     @pytest.mark.asyncio
     async def test_search_stores_lat_lon_id_for_each_port(self, flow):
@@ -296,6 +325,30 @@ class TestStepSelectPort:
 
         assert result["title"] == SAMPLE_PORT_KEY
         assert result["data"][CONF_NAME] == SAMPLE_PORT_KEY
+
+    @pytest.mark.asyncio
+    async def test_empty_name_falls_back_to_port_name(self, flow_with_ports):
+        """An empty name field must not create an unnamed entry."""
+        user_input = {
+            CONF_PORT_SELECT: SAMPLE_PORT_KEY,
+            CONF_NAME: "",
+            CONF_MAXHOURS: 6,
+        }
+        result = await flow_with_ports.async_step_select_port(user_input)
+
+        assert result["title"] == SAMPLE_PORT_KEY
+        assert result["data"][CONF_NAME] == SAMPLE_PORT_KEY
+
+    @pytest.mark.asyncio
+    async def test_unknown_selection_returns_search_form(self, flow_with_ports):
+        """A lost flow state must not raise a KeyError."""
+        result = await flow_with_ports.async_step_select_port(
+            {CONF_PORT_SELECT: "Plage inconnue", CONF_MAXHOURS: 6}
+        )
+
+        assert result["type"] == "form"
+        assert result["step_id"] == "user"
+        assert result["errors"]["base"] == "no_ports_found"
 
     @pytest.mark.asyncio
     async def test_unique_id_set_from_provider_lat_lon(self, flow_with_ports):

@@ -1,7 +1,7 @@
 """The apiMareeInfo component."""
+import asyncio
 import logging
 
-import async_timeout
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.const import CONF_LATITUDE, CONF_LONGITUDE, CONF_NAME
@@ -55,7 +55,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry):
     async def async_update_data():
         """Fetch data from API endpoint."""
         try:
-            async with async_timeout.timeout(30):
+            async with asyncio.timeout(30):
                 await maree_api.getinformationport(
                     origine=origine, info=info, session=session
                 )

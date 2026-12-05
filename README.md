@@ -3,9 +3,13 @@
 Intégration Home Assistant pour récupérer les informations de marée et de météo marine.
 
 ## Version actuelle
-**v2.1.13** - Prévisions météo numériques, CI verte et métadonnées HACS
+**v2.1.14-beta1** - Configuration des plages et dépendances HA
 
 ## 📝 Changelog
+
+### v2.1.14-beta1
+- 🏖️ **Configuration d'une plage** : le libellé n'affiche plus « (Inconnu) » ; un nom d'équipement vide retombe sur le nom de la plage ; une sélection perdue (rechargement/redémarrage) renvoie vers la recherche au lieu d'une erreur inconnue.
+- 🔌 **Dépendance `async_timeout` supprimée** : remplacée par `asyncio.timeout`. Sur une installation Home Assistant récente, `async_timeout` n'est pas fourni et l'intégration pouvait échouer au démarrage.
 
 ### v2.1.13
 - 🌦️ **Prévisions météo** : température, vent, pluie, pression et nébulosité sont converties en nombres (elles étaient exposées sous forme de texte, ce qui pouvait casser les cartes et automatisations).
