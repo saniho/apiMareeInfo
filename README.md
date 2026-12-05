@@ -3,9 +3,14 @@
 Intégration Home Assistant pour récupérer les informations de marée et de météo marine.
 
 ## Version actuelle
-**v2.1.12** - Domaine `apimareeinfo`, live MeteoConsult et capteur température réparé
+**v2.1.13** - Prévisions météo numériques, CI verte et métadonnées HACS
 
 ## 📝 Changelog
+
+### v2.1.13
+- 🌦️ **Prévisions météo** : température, vent, pluie, pression et nébulosité sont converties en nombres (elles étaient exposées sous forme de texte, ce qui pouvait casser les cartes et automatisations).
+- 🧪 **CI** : la suite de tests s'exécute désormais contre Home Assistant 2025.1 (Python 3.12/3.13) ; ruff, mypy et pytest passent.
+- 🧹 **Métadonnées HACS** : ajout de la licence MIT, des topics GitHub, de l'icône de marque et correction de `hacs.json`.
 
 ### v2.1.12
 - 🏷️ **Domaine d'intégration** renommé `apiMareeInfo` → `apimareeinfo` (Home Assistant refuse les majuscules ; débloque l'installation via Marketplace/HACS).

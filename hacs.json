@@ -1,6 +1,5 @@
 {
   "name": "apiMareeInfo",
-    "content_in_root": false,
-    "domains": ["sensor", "weather"],
-    "country": "FR"
+  "content_in_root": false,
+  "country": "FR"
 }
