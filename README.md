@@ -3,9 +3,12 @@
 Intégration Home Assistant pour récupérer les informations de marée et de météo marine.
 
 ## Version actuelle
-**v2.1.14** - Configuration des plages et nom de l'appareil
+**v2.1.15** - Prévisions conservées pendant le rafraîchissement
 
 ## 📝 Changelog
+
+### v2.1.15
+- 🔄 **Prévisions conservées pendant le rafraîchissement** : les données horaires ne sont plus vidées avant l'appel réseau. Les capteurs (température de l'eau, prochaine pluie) restent disponibles pendant la mise à jour et ne sont remplacés qu'une fois les nouvelles prévisions reçues (#67, #76).
 
 ### v2.1.14
 - 🏖️ **Configuration d'une plage** : le libellé n'affiche plus « (Inconnu) » ; un nom d'équipement vide retombe sur le nom de la plage ; une sélection perdue (rechargement/redémarrage) renvoie vers la recherche au lieu d'une erreur inconnue.
