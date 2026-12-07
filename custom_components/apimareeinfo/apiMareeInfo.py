@@ -194,7 +194,6 @@ class ApiMareeInfo:
         session: Any | None = None,
     ) -> None:
         self._donneesPrevisLive = {}
-        self._donneesPrevis = {}
         if jsondata is None:
             jsondata = await self._fetch_json(origine, info, session)
 
