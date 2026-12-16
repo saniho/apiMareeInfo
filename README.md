@@ -7,6 +7,14 @@ Intégration Home Assistant pour récupérer les informations de marée et de m�
 
 ## 📝 Changelog
 
+### À venir (issue #77)
+- 🌧️ **Risque de pluie clarifié** : la probabilité live (`rain_risk_percent`, `rain_probability_forecast`) et l'intensité horaire (`rain_intensity_forecast`) sont exposées dans des attributs additifs, sans changer `1_hour_forecast` ni `forecast_time_ref`.
+- ⏱️ **Capteur « Prochaine pluie »** : son état devient l'heure de la prochaine pluie (`HH:MM`) uniquement si elle tombe le jour même, sinon `unavailable`. `next_rain_time` conserve le format date + heure.
+- 🕐 **Pluie live prioritaire** : `get_next_rain` consulte d'abord les créneaux live (`precip_risk >= 50 %`), puis retombe sur les prévisions horaires (`source`: `live` / `hourly`).
+- ❓ **Probabilité de pluie sans live** : `rain_chance` renvoie `None` (état `unknown`) au lieu de `0` lorsque les données live sont indisponibles.
+- ❄️ **Codes météo `x*`** : mappés en `rainy` (neige uniquement à 2 °C ou moins).
+- 🏷️ **Traductions** : noms français ajoutés pour `rain_chance`, `next_rain_time`, `cloud_cover`, `uv`, `pressure` et `weather_alert`.
+
 ### v2.1.15
 - 🔄 **Prévisions conservées pendant le rafraîchissement** : les données horaires ne sont plus vidées avant l'appel réseau. Les capteurs (température de l'eau, prochaine pluie) restent disponibles pendant la mise à jour et ne sont remplacés qu'une fois les nouvelles prévisions reçues (#67, #76).
 

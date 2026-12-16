@@ -99,6 +99,7 @@ SENSOR_DESCRIPTIONS: tuple[MareeSensorEntityDescription, ...] = (
     MareeSensorEntityDescription(
         key="rain_chance",
         name="Rain chance",
+        translation_key="rain_chance",
         icon="mdi:weather-rainy",
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=PERCENTAGE,
@@ -107,6 +108,7 @@ SENSOR_DESCRIPTIONS: tuple[MareeSensorEntityDescription, ...] = (
     MareeSensorEntityDescription(
         key="cloud_cover",
         name="Cloud cover",
+        translation_key="cloud_cover",
         icon="mdi:cloud-percent",
         state_class=SensorStateClass.MEASUREMENT,
         native_unit_of_measurement=PERCENTAGE,
@@ -115,12 +117,14 @@ SENSOR_DESCRIPTIONS: tuple[MareeSensorEntityDescription, ...] = (
     MareeSensorEntityDescription(
         key="weather_alert",
         name="Weather alert",
+        translation_key="weather_alert",
         icon="mdi:alert",
         status_method="get_weather_alert_status",
     ),
     MareeSensorEntityDescription(
         key="pressure",
         name="Pressure",
+        translation_key="pressure",
         icon="mdi:gauge",
         device_class=SensorDeviceClass.PRESSURE,
         state_class=SensorStateClass.MEASUREMENT,
@@ -130,6 +134,7 @@ SENSOR_DESCRIPTIONS: tuple[MareeSensorEntityDescription, ...] = (
     MareeSensorEntityDescription(
         key="next_rain_time",
         name="Next rain time",
+        translation_key="next_rain_time",
         icon="mdi:weather-pouring",
         status_method="get_next_rain_status",
         state_transform=_format_next_rain_time,
@@ -155,6 +160,7 @@ SENSOR_DESCRIPTIONS: tuple[MareeSensorEntityDescription, ...] = (
     MareeSensorEntityDescription(
         key="uv",
         name="UV",
+        translation_key="uv",
         icon="mdi:weather-sunny-alert",
         state_class=SensorStateClass.MEASUREMENT,
         status_method="get_uv_status",

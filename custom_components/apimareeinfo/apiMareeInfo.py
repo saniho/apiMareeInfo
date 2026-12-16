@@ -13,10 +13,30 @@ from .types import ForecastData, LiveForecastItemRaw, TideData
 
 _LOGGER = logging.getLogger(__name__)
 
+# Live precipitation risk (probability, %) threshold used to detect rain.
+RAIN_RISK_THRESHOLD = 50
+
 
 def _utc_now() -> datetime.datetime:
     """Return current UTC time as a naive datetime (for comparison with API data)."""
     return datetime.datetime.now(tz=datetime.timezone.utc).replace(tzinfo=None)
+
+
+def _to_float(value: Any, default: float = 0.0) -> float:
+    """Coerce an API numeric value to float, accepting comma decimals."""
+    if value is None or value == "":
+        return default
+    try:
+        result = float(str(value).strip().replace(",", "."))
+    except (TypeError, ValueError):
+        return default
+    return result if math.isfinite(result) else default
+
+
+def _to_risk(value: Any) -> int:
+    """Coerce and clamp a precipitation probability to 0-100."""
+    risk = int(round(_to_float(value, 0.0)))
+    return max(0, min(100, risk))
 
 
 def _distance_km(
@@ -60,6 +80,7 @@ class ApiMareeInfo:
         self._donneesPrevis: dict[datetime.datetime, ForecastData] = {}
         self._donneesPrevisLive: dict[datetime.datetime, LiveForecastItemRaw] = {}
         self._avis: list[dict[str, Any]] = []
+        self._next_rain_source: str | None = None
 
     # ------------------------------------------------------------------
     # API fetching
@@ -303,12 +324,32 @@ class ApiMareeInfo:
     # ------------------------------------------------------------------
 
     def get_next_rain(self) -> tuple[datetime.datetime | None, float]:
+        """Return the next rain datetime and precipitation (mm).
+
+        Live observations (5-minute probability of precipitation) take
+        precedence over the hourly precipitation amount fallback.
+        """
         now = _utc_now()
-        for dt in self._donneesPrevis.keys():
-            if self._donneesPrevis[dt]["dateComplete"] > now:
-                if self._donneesPrevis[dt]["precipitation"] != 0:
-                    precip = self._donneesPrevis[dt]["precipitation"]
-                    return self._donneesPrevis[dt]["dateComplete"], float(precip) if precip else 0.0
+        self._next_rain_source = None
+
+        for dt in sorted(self._donneesPrevisLive.keys()):
+            if dt <= now:
+                continue
+            live = self._donneesPrevisLive[dt]
+            if _to_risk(live.get("precip_risk", 0)) >= RAIN_RISK_THRESHOLD:
+                precip = _to_float(live.get("precipitation", 0))
+                self._next_rain_source = "live"
+                return dt, precip
+
+        for dt in sorted(self._donneesPrevis.keys()):
+            forecast = self._donneesPrevis[dt]
+            date_complete = forecast["dateComplete"]
+            if date_complete <= now:
+                continue
+            precip = _to_float(forecast.get("precipitation", 0))
+            if precip > 0:
+                self._next_rain_source = "hourly"
+                return date_complete, precip
         return None, 0
 
     def get_water_temperature(self) -> tuple[datetime.datetime | None, float | None]:
@@ -360,10 +401,12 @@ class ApiMareeInfo:
                 for i in range(0, 65, 5):
                     target_dt = start_time + datetime.timedelta(minutes=i)
                     if target_dt in self._donneesPrevisLive:
-                        risk = self._donneesPrevisLive[target_dt].get("precip_risk", 0)
+                        risk = _to_risk(
+                            self._donneesPrevisLive[target_dt].get("precip_risk", 0)
+                        )
                         forecast[f"{i} min"] = _label_risk(risk)
                     else:
-                        forecast[f"{i} min"] = "Indisponible"
+                        forecast[f"{i} min"] = "Pas de valeur"
                 return start_time, forecast, "MeteoConsult Live"
 
         start_time = now.replace(second=0, microsecond=0)
@@ -373,19 +416,66 @@ class ApiMareeInfo:
             target_dt = start_time + datetime.timedelta(minutes=i)
             target_hour = target_dt.replace(minute=0, second=0, microsecond=0)
             if target_hour in self._donneesPrevis:
-                mm = float(self._donneesPrevis[target_hour].get("precipitation", 0) or 0)
+                mm = _to_float(self._donneesPrevis[target_hour].get("precipitation", 0))
                 forecast[f"{i} min"] = _label_rain(mm)
             else:
-                forecast[f"{i} min"] = "Indisponible"
+                forecast[f"{i} min"] = "Pas de valeur"
 
         return start_time, forecast, "MeteoConsult Forecast (Hourly Sliding)"
 
-    def get_rain_chance(self) -> int:
+    def get_current_rain_risk(self) -> int | None:
+        """Return the current live precipitation probability (%), if any."""
+        data = self.get_current_live_data()
+        if not data:
+            return None
+        return _to_risk(data.get("precip_risk", 0))
+
+    def get_rain_probability_forecast(self) -> dict[str, int]:
+        """Return the live probability of rain (%) for the hourly slots."""
+        if not self._donneesPrevisLive:
+            return {}
         now = _utc_now()
+        start_time: datetime.datetime | None = None
+        for k in sorted(self._donneesPrevisLive.keys()):
+            if k >= now - datetime.timedelta(seconds=120):
+                start_time = k
+                break
+        if start_time is None:
+            return {}
+
+        probability: dict[str, int] = {}
+        for i in range(0, 65, 5):
+            target_dt = start_time + datetime.timedelta(minutes=i)
+            if target_dt in self._donneesPrevisLive:
+                probability[f"{i} min"] = _to_risk(
+                    self._donneesPrevisLive[target_dt].get("precip_risk", 0)
+                )
+        return probability
+
+    def get_rain_intensity_forecast(self) -> dict[str, float]:
+        """Return the hourly forecast precipitation amount (mm) per slot."""
+        now = _utc_now()
+        start_time = now.replace(second=0, microsecond=0)
+        start_time -= datetime.timedelta(minutes=start_time.minute % 5)
+
+        intensity: dict[str, float] = {}
+        for i in range(0, 65, 5):
+            target_dt = start_time + datetime.timedelta(minutes=i)
+            target_hour = target_dt.replace(minute=0, second=0, microsecond=0)
+            if target_hour in self._donneesPrevis:
+                intensity[f"{i} min"] = _to_float(
+                    self._donneesPrevis[target_hour].get("precipitation", 0)
+                )
+        return intensity
+
+    def get_rain_chance(self) -> int | None:
+        now = _utc_now()
+        if not self._donneesPrevisLive:
+            return None
         for x in sorted(self._donneesPrevisLive.keys()):
             if x > now:
-                return self._donneesPrevisLive[x].get("precip_risk", 0)
-        return 0
+                return _to_risk(self._donneesPrevisLive[x].get("precip_risk", 0))
+        return None
 
     def get_cloud_cover(self) -> int:
         now = _utc_now()
@@ -630,12 +720,17 @@ class ApiMareeInfo:
             dateNextPluieCh = ""
             state = "unavailable"
 
+        source = self._next_rain_source
+        if source is None and dateNextPluie is not None:
+            source = "hourly"
+        sc["source"] = source
         sc["prochainePluie"] = dateNextPluieCh
         sc["precipitation"] = precipitation
         sc["message"] = f"{dateNextPluieCh} - {precipitation} mm"
 
         _, forecast, _ = self.get_1h_forecast()
         sc["1_hour_forecast"] = forecast
+        self._add_rain_attributes(sc)
 
         return state, sc
 
@@ -656,19 +751,35 @@ class ApiMareeInfo:
 
         return state, sc
 
+    def _add_rain_attributes(self, sc: dict[str, Any]) -> None:
+        """Add additive rain attributes (probability vs intensity)."""
+        sc["rain_risk_percent"] = self.get_current_rain_risk()
+        sc["rain_probability_forecast"] = self.get_rain_probability_forecast()
+        sc["rain_intensity_forecast"] = self.get_rain_intensity_forecast()
+
     def get_weather_status(self) -> tuple[str, dict[str, Any]]:
         sc = self._base_attrs(with_http_update=True)
 
         forecast_time_ref, forecast, source = self.get_1h_forecast()
-        state = forecast.get("0 min", "Temps sec")
+
+        # The "next rain" sensor exposes the rain time (HH:MM) only when it
+        # happens today; otherwise it is unavailable. The full 1h forecast
+        # contract for the weather card remains untouched.
+        next_rain_dt, _ = self.get_next_rain()
+        now = _utc_now()
+        if next_rain_dt and next_rain_dt.date() == now.date():
+            state = next_rain_dt.strftime("%H:%M")
+        else:
+            state = "unavailable"
 
         sc["forecast_time_ref"] = forecast_time_ref.isoformat()
         sc["1_hour_forecast"] = forecast
         sc["data_source"] = source
+        self._add_rain_attributes(sc)
 
         return state, sc
 
-    def get_rain_chance_status(self) -> tuple[int, dict[str, Any]]:
+    def get_rain_chance_status(self) -> tuple[int | None, dict[str, Any]]:
         sc = self._base_attrs()
         state = self.get_rain_chance()
         sc["data_source"] = self._get_data_source()
@@ -802,15 +913,14 @@ class ApiMareeInfo:
 # ------------------------------------------------------------------
 
 def _label_risk(risk: int) -> str:
+    # Labels are capped to the vocabulary understood by the weather card.
     if risk == 0:
         return "Temps sec"
     if risk <= 25:
         return "Pluie faible"
     if risk <= 50:
         return "Pluie modérée"
-    if risk <= 75:
-        return "Pluie forte"
-    return "Pluie très forte"
+    return "Pluie forte"
 
 
 def _label_rain(mm: float) -> str:
