@@ -663,3 +663,47 @@ class TestProchaineGrandeMaree:
             {"coefficient": 110},
         )
         assert sensor.extra_state_attributes == {"coefficient": 110}
+
+
+# ---------------------------------------------------------------------------
+# i18n translation keys (issue #77)
+# ---------------------------------------------------------------------------
+
+
+class TestTranslations:
+    def test_rain_and_weather_sensors_have_translation_keys(self, mock_coordinator):
+        expected = {
+            "rain_chance",
+            "next_rain_time",
+            "cloud_cover",
+            "uv",
+            "pressure",
+            "weather_alert",
+            "next_rain",
+        }
+        for key in expected:
+            sensor = make_sensor(key, mock_coordinator)
+            assert sensor.entity_description.translation_key == key
+
+    def test_strings_json_has_expected_names(self):
+        import json
+        import pathlib
+
+        path = (
+            pathlib.Path(__file__).resolve().parent.parent
+            / "custom_components"
+            / "apimareeinfo"
+            / "strings.json"
+        )
+        data = json.loads(path.read_text(encoding="utf-8"))
+        names = data["entity"]["sensor"]
+        for key in (
+            "rain_chance",
+            "next_rain_time",
+            "cloud_cover",
+            "uv",
+            "pressure",
+            "weather_alert",
+        ):
+            assert key in names
+            assert names[key]["name"]

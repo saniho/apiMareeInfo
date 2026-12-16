@@ -46,6 +46,24 @@
       },
       "next_rain": {
         "name": "Prochaine pluie"
+      },
+      "next_rain_time": {
+        "name": "Date de la prochaine pluie"
+      },
+      "rain_chance": {
+        "name": "Probabilité de pluie"
+      },
+      "cloud_cover": {
+        "name": "Couverture nuageuse"
+      },
+      "weather_alert": {
+        "name": "Alerte météo"
+      },
+      "pressure": {
+        "name": "Pression"
+      },
+      "uv": {
+        "name": "Index UV"
       }
     }
   }

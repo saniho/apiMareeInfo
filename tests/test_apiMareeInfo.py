@@ -694,12 +694,11 @@ class TestApiMareeInfoGetters:
 
     @pytest.mark.asyncio
     async def test_get_rain_chance(self):
-        """Test get_rain_chance returns numeric value."""
+        """Test get_rain_chance returns None when live data is unavailable."""
         api = ApiMareeInfo()
         api._donneesPrevisLive = {}
         chance = api.get_rain_chance()
-        assert isinstance(chance, (int, float))
-        assert chance == 0
+        assert chance is None
 
 
 class TestApiMareeInfoWaterLevel:
@@ -867,3 +866,162 @@ class TestGetProchaineGrandeMaree:
         result = api.get_prochaine_grande_maree()
         assert result is not None
         assert result["coeff"] == "105"
+
+
+class TestRainReliability:
+    """Tests for issue #77: probability vs intensity and live-first rain."""
+
+    def test_label_risk_never_returns_tres_forte(self):
+        from custom_components.apimareeinfo.apiMareeInfo import _label_risk
+
+        assert _label_risk(100) == "Pluie forte"
+        assert _label_risk(76) == "Pluie forte"
+        assert _label_risk(50) == "Pluie modérée"
+        assert _label_risk(0) == "Temps sec"
+
+    def test_1h_forecast_uses_card_vocabulary(self):
+        api = ApiMareeInfo()
+        now = datetime.datetime.now(tz=datetime.timezone.utc).replace(tzinfo=None)
+        start = (now.replace(second=0, microsecond=0) + datetime.timedelta(minutes=10))
+        api._donneesPrevisLive = {
+            start: {"datetime": start.isoformat(), "precip_risk": 100},
+            start + datetime.timedelta(minutes=5): {
+                "datetime": (start + datetime.timedelta(minutes=5)).isoformat(),
+                "precip_risk": 0,
+            },
+        }
+        _, forecast, source = api.get_1h_forecast()
+        assert source == "MeteoConsult Live"
+        assert forecast["0 min"] == "Pluie forte"
+        assert forecast["5 min"] == "Temps sec"
+        assert forecast["60 min"] == "Pas de valeur"
+        assert set(forecast.values()) <= {
+            "Temps sec",
+            "Pluie faible",
+            "Pluie modérée",
+            "Pluie forte",
+            "Pas de valeur",
+        }
+
+    def test_1h_forecast_fallback_missing_slot_pas_de_valeur(self):
+        api = ApiMareeInfo()
+        now = datetime.datetime.now(tz=datetime.timezone.utc).replace(tzinfo=None)
+        current_hour = now.replace(minute=0, second=0, microsecond=0)
+        api._donneesPrevis = {
+            current_hour: {"precipitation": "2", "dateComplete": current_hour},
+        }
+        _, forecast, source = api.get_1h_forecast()
+        assert "Hourly" in source
+        assert forecast["0 min"] == "Pluie modérée"
+        assert all(
+            value
+            in {
+                "Temps sec",
+                "Pluie faible",
+                "Pluie modérée",
+                "Pluie forte",
+                "Pas de valeur",
+            }
+            for value in forecast.values()
+        )
+
+    def test_rain_chance_none_without_live(self):
+        api = ApiMareeInfo()
+        api._donneesPrevisLive = {}
+        assert api.get_rain_chance() is None
+
+    def test_rain_chance_uses_next_live_slot(self):
+        api = ApiMareeInfo()
+        now = datetime.datetime.now(tz=datetime.timezone.utc).replace(tzinfo=None)
+        api._donneesPrevisLive = {
+            now - datetime.timedelta(minutes=5): {
+                "datetime": (now - datetime.timedelta(minutes=5)).isoformat(),
+                "precip_risk": 90,
+            },
+            now + datetime.timedelta(minutes=10): {
+                "datetime": (now + datetime.timedelta(minutes=10)).isoformat(),
+                "precip_risk": 42,
+            },
+        }
+        assert api.get_rain_chance() == 42
+
+    def test_rain_probability_forecast(self):
+        api = ApiMareeInfo()
+        now = datetime.datetime.now(tz=datetime.timezone.utc).replace(tzinfo=None)
+        start = now.replace(second=0, microsecond=0) + datetime.timedelta(minutes=5)
+        api._donneesPrevisLive = {
+            start: {"datetime": start.isoformat(), "precip_risk": 70},
+            start + datetime.timedelta(minutes=5): {
+                "datetime": (start + datetime.timedelta(minutes=5)).isoformat(),
+                "precip_risk": 20,
+            },
+        }
+        probability = api.get_rain_probability_forecast()
+        assert probability == {"0 min": 70, "5 min": 20}
+
+    def test_rain_probability_forecast_empty_without_live(self):
+        api = ApiMareeInfo()
+        api._donneesPrevisLive = {}
+        assert api.get_rain_probability_forecast() == {}
+
+    def test_rain_intensity_forecast(self):
+        api = ApiMareeInfo()
+        now = datetime.datetime.now(tz=datetime.timezone.utc).replace(tzinfo=None)
+        current_hour = now.replace(minute=0, second=0, microsecond=0)
+        api._donneesPrevis = {
+            current_hour: {"precipitation": "3.5", "dateComplete": current_hour},
+        }
+        intensity = api.get_rain_intensity_forecast()
+        assert intensity["0 min"] == 3.5
+
+    def test_get_next_rain_prefers_live(self):
+        api = ApiMareeInfo()
+        now = datetime.datetime.now(tz=datetime.timezone.utc).replace(tzinfo=None)
+        live_dt = now + datetime.timedelta(minutes=20)
+        hourly_dt = now + datetime.timedelta(minutes=10)
+        api._donneesPrevisLive = {
+            live_dt: {"datetime": live_dt.isoformat(), "precip_risk": 80},
+        }
+        api._donneesPrevis = {
+            hourly_dt: {"precipitation": "4", "dateComplete": hourly_dt},
+        }
+        date, precip = api.get_next_rain()
+        assert date == live_dt
+        assert precip == 0.0
+        assert api._next_rain_source == "live"
+
+    def test_get_next_rain_falls_back_to_hourly(self):
+        api = ApiMareeInfo()
+        now = datetime.datetime.now(tz=datetime.timezone.utc).replace(tzinfo=None)
+        live_dt = now + datetime.timedelta(minutes=5)
+        hourly_dt = now + datetime.timedelta(minutes=30)
+        api._donneesPrevisLive = {
+            live_dt: {"datetime": live_dt.isoformat(), "precip_risk": 49},
+        }
+        api._donneesPrevis = {
+            hourly_dt: {"precipitation": "4.5", "dateComplete": hourly_dt},
+        }
+        date, precip = api.get_next_rain()
+        assert date == hourly_dt
+        assert precip == 4.5
+        assert api._next_rain_source == "hourly"
+
+    def test_get_next_rain_no_rain(self):
+        api = ApiMareeInfo()
+        now = datetime.datetime.now(tz=datetime.timezone.utc).replace(tzinfo=None)
+        api._donneesPrevisLive = {
+            now + datetime.timedelta(minutes=5): {
+                "datetime": (now + datetime.timedelta(minutes=5)).isoformat(),
+                "precip_risk": 0,
+            },
+        }
+        api._donneesPrevis = {
+            now + datetime.timedelta(hours=1): {
+                "precipitation": "0",
+                "dateComplete": now + datetime.timedelta(hours=1),
+            },
+        }
+        date, precip = api.get_next_rain()
+        assert date is None
+        assert precip == 0
+        assert api._next_rain_source is None

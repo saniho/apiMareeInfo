@@ -206,9 +206,19 @@ def test_map_condition_rainy(weather):
         assert weather._map_condition(code) == "rainy"
 
 
-def test_map_condition_snowy(weather):
+def test_map_condition_x_codes_are_rainy_by_default(weather):
     for code in ("x3050", "x3060", "x7060", "x8030"):
-        assert weather._map_condition(code) == "snowy"
+        assert weather._map_condition(code) == "rainy"
+
+
+def test_map_condition_x_codes_snowy_when_cold(weather):
+    for code in ("x3050", "x3060", "x7060", "x8030"):
+        assert weather._map_condition(code, temperature=1.5) == "snowy"
+
+
+def test_map_condition_x_codes_not_snowy_when_mild(weather):
+    for code in ("x3050", "x3060", "x7060", "x8030"):
+        assert weather._map_condition(code, temperature=12.0) == "rainy"
 
 
 def test_map_condition_unknown_defaults_cloudy(weather):
@@ -241,6 +251,15 @@ def test_condition_forecast_fallback(weather, mock_coordinator):
     now = datetime.now()
     mock_coordinator.data.get_forecast_data.return_value = {
         now: {"nebu": "x3050"}
+    }
+    assert weather.condition == "rainy"
+
+
+def test_condition_forecast_fallback_snowy_when_cold(weather, mock_coordinator):
+    mock_coordinator.data.get_current_live_data.return_value = None
+    now = datetime.now()
+    mock_coordinator.data.get_forecast_data.return_value = {
+        now: {"nebu": "x3050", "t": "1.2"}
     }
     assert weather.condition == "snowy"
 
@@ -343,6 +362,6 @@ def test_condition_map_rainy_keys():
         assert CONDITION_MAP[code] == "rainy"
 
 
-def test_condition_map_snowy_keys():
+def test_condition_map_snowy_keys_mapped_to_rainy():
     for code in ("x3050", "x3060", "x7060", "x8030"):
-        assert CONDITION_MAP[code] == "snowy"
+        assert CONDITION_MAP[code] == "rainy"

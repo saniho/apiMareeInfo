@@ -56,11 +56,14 @@ CONDITION_MAP = {
     "p0030": "rainy",
     "p0050": "rainy",
     "p0060": "rainy",
-    "x3050": "snowy",
-    "x3060": "snowy",
-    "x7060": "snowy",
-    "x8030": "snowy",
+    "x3050": "rainy",
+    "x3060": "rainy",
+    "x7060": "rainy",
+    "x8030": "rainy",
 }
+
+# Codes that may describe snow, but only when the temperature is cold enough.
+SNOW_CONDITION_CODES = frozenset({"x3050", "x3060", "x7060", "x8030"})
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -142,8 +145,14 @@ class MareeWeather(CoordinatorEntity[DataUpdateCoordinator[ApiMareeInfo]], Weath
             return previs[closest_dt]
         return list(previs.values())[0] if previs else None
 
-    def _map_condition(self, nebu, target_dt=None):
+    def _map_condition(self, nebu, target_dt=None, temperature=None):
         """Map the condition code to a Home Assistant weather condition."""
+        if (
+            nebu in SNOW_CONDITION_CODES
+            and temperature is not None
+            and temperature <= 2
+        ):
+            return "snowy"
         cond = CONDITION_MAP.get(nebu, "cloudy")
         if cond == "sunny":
             if target_dt is None:
@@ -213,7 +222,9 @@ class MareeWeather(CoordinatorEntity[DataUpdateCoordinator[ApiMareeInfo]], Weath
         """Return the current condition."""
         data = self._get_current_data()
         if data:
-            return self._map_condition(data.get("nebu"))
+            return self._map_condition(
+                data.get("nebu"), temperature=_as_float(data.get("t"))
+            )
         return "cloudy"
 
     async def async_forecast_hourly(self) -> list[Forecast]:
@@ -234,7 +245,9 @@ class MareeWeather(CoordinatorEntity[DataUpdateCoordinator[ApiMareeInfo]], Weath
                 native_pressure=_as_float(
                     data.get("pressure") or data.get("pression")
                 ),
-                condition=self._map_condition(data.get("nebu"), dt),
+                condition=self._map_condition(
+                    data.get("nebu"), dt, _as_float(data.get("t"))
+                ),
                 cloud_coverage=_as_int(data.get("nuagecouverture")),
             )
             forecasts.append(forecast)

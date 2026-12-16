@@ -245,6 +245,10 @@ class TestGetNextRainStatus:
         state, attrs = api.get_next_rain_status()
         assert state == "unavailable"
         assert attrs["precipitation"] == 0
+        assert attrs["source"] is None
+        assert "rain_risk_percent" in attrs
+        assert "rain_probability_forecast" in attrs
+        assert "rain_intensity_forecast" in attrs
 
     def test_returns_date_when_rain_forecast(self):
         rain_date = datetime.datetime.now(tz=datetime.timezone.utc).replace(tzinfo=None) + datetime.timedelta(hours=3)
@@ -254,7 +258,21 @@ class TestGetNextRainStatus:
         state, attrs = api.get_next_rain_status()
         assert state == rain_date
         assert attrs["precipitation"] == 2.5
+        assert attrs["prochainePluie"] == rain_date.strftime("%d/%m %H:%M")
         assert "1_hour_forecast" in attrs
+        assert attrs["source"] == "hourly"
+
+    def test_source_live_when_live_rain(self):
+        api = _make_api()
+        now = datetime.datetime.now(tz=datetime.timezone.utc).replace(tzinfo=None)
+        rain_date = now + datetime.timedelta(minutes=15)
+        api._donneesPrevisLive = {
+            rain_date: {"datetime": rain_date.isoformat(), "precip_risk": 80},
+        }
+        api.get_1h_forecast = lambda: (now, {}, "MeteoConsult Live")
+        state, attrs = api.get_next_rain_status()
+        assert state == rain_date
+        assert attrs["source"] == "live"
 
 
 # ============================================================
@@ -284,16 +302,56 @@ class TestGetWaterTempStatus:
 # get_weather_status tests
 # ============================================================
 class TestGetWeatherStatus:
-    """Tests for get_weather_status method."""
+    """Tests for get_weather_status method (B1: HH:MM today else unavailable)."""
 
-    def test_returns_forecast_state(self):
+    def test_returns_unavailable_without_rain(self):
         forecast_ref = datetime.datetime.now(tz=datetime.timezone.utc).replace(tzinfo=None)
-        forecast = {"0 min": "Pluie légère", "30 min": "Sec"}
+        forecast = {"0 min": "Pluie faible", "30 min": "Temps sec"}
         api = _make_api()
         api.get_1h_forecast = lambda: (forecast_ref, forecast, "MeteoConsult Live")
         state, attrs = api.get_weather_status()
-        assert state == "Pluie légère"
+        assert state == "unavailable"
+        # Weather card contract is preserved.
+        assert attrs["1_hour_forecast"] == forecast
+        assert attrs["forecast_time_ref"] == forecast_ref.isoformat()
         assert attrs["data_source"] == "MeteoConsult Live"
+
+    def test_returns_hhmm_when_rain_today(self):
+        now = datetime.datetime.now(tz=datetime.timezone.utc).replace(tzinfo=None)
+        rain_date = now + datetime.timedelta(hours=1)
+        api = _make_api()
+        api.get_1h_forecast = lambda: (now, {"0 min": "Temps sec"}, "MeteoConsult Live")
+        api.get_next_rain = lambda: (rain_date, 2.0)
+        state, attrs = api.get_weather_status()
+        assert state == rain_date.strftime("%H:%M")
+        assert attrs["1_hour_forecast"] == {"0 min": "Temps sec"}
+
+    def test_returns_unavailable_when_rain_tomorrow(self):
+        now = datetime.datetime.now(tz=datetime.timezone.utc).replace(tzinfo=None)
+        tomorrow = now.replace(hour=12, minute=0, second=0, microsecond=0) + datetime.timedelta(days=1)
+        api = _make_api()
+        api.get_1h_forecast = lambda: (now, {}, "MeteoConsult Live")
+        api.get_next_rain = lambda: (tomorrow, 2.0)
+        state, _ = api.get_weather_status()
+        assert state == "unavailable"
+
+    def test_adds_probability_and_intensity_attributes(self):
+        now = datetime.datetime.now(tz=datetime.timezone.utc).replace(tzinfo=None)
+        live_dt = now + datetime.timedelta(minutes=5)
+        current_hour = now.replace(minute=0, second=0, microsecond=0)
+        api = _make_api()
+        api._donneesPrevisLive = {
+            live_dt: {"datetime": live_dt.isoformat(), "precip_risk": 65},
+        }
+        api._donneesPrevis = {
+            current_hour: {"precipitation": "1.5", "dateComplete": current_hour},
+        }
+        state, attrs = api.get_weather_status()
+        assert state == live_dt.strftime("%H:%M")
+        assert attrs["rain_risk_percent"] == 65
+        assert "0 min" in attrs["rain_probability_forecast"]
+        assert attrs["rain_intensity_forecast"]["0 min"] == 1.5
+        assert "1_hour_forecast" in attrs
         assert "forecast_time_ref" in attrs
 
 
@@ -303,12 +361,12 @@ class TestGetWeatherStatus:
 class TestGetRainChanceStatus:
     """Tests for get_rain_chance_status method."""
 
-    def test_returns_zero_when_no_rain(self):
+    def test_returns_none_when_no_live(self):
         api = _make_api()
-        api.get_rain_chance = lambda: 0
         state, attrs = api.get_rain_chance_status()
-        assert state == 0
+        assert state is None
         assert attrs["version"] == "1.0.0"
+        assert attrs["data_source"] == "MeteoConsult Forecast (Hourly)"
 
     def test_returns_percentage_with_live_data(self):
         api = _make_api(live_data={"rain_chance": 75})
