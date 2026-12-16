@@ -3,11 +3,11 @@
 Intégration Home Assistant pour récupérer les informations de marée et de météo marine.
 
 ## Version actuelle
-**v2.1.15** - Prévisions conservées pendant le rafraîchissement
+**v2.1.16** - Risque de pluie fiabilisé (probabilité vs intensité)
 
 ## 📝 Changelog
 
-### À venir (issue #77)
+### v2.1.16
 - 🌧️ **Risque de pluie clarifié** : la probabilité live (`rain_risk_percent`, `rain_probability_forecast`) et l'intensité horaire (`rain_intensity_forecast`) sont exposées dans des attributs additifs, sans changer `1_hour_forecast` ni `forecast_time_ref`.
 - ⏱️ **Capteur « Prochaine pluie »** : son état devient l'heure de la prochaine pluie (`HH:MM`) uniquement si elle tombe le jour même, sinon `unavailable`. `next_rain_time` conserve le format date + heure.
 - 🕐 **Pluie live prioritaire** : `get_next_rain` consulte d'abord les créneaux live (`precip_risk >= 50 %`), puis retombe sur les prévisions horaires (`source`: `live` / `hourly`).
